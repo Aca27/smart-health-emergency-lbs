@@ -1,0 +1,76 @@
+import { PointOfInterest } from '../types/location';
+
+export const INITIAL_HOSPITALS_AND_RESCUE: PointOfInterest[] = [
+  {
+    id: 'poi-rsumm',
+    name: 'RS Universitas Muhammadiyah Malang (RS UMM)',
+    category: 'hospital',
+    coords: { latitude: -7.9255, longitude: 112.5975 },
+    phone: '(0341) 561666',
+    address: 'Jl. Raya Tlogomas No. 45, Lowokwaru, Malang',
+    availableBeds: 18,
+    status: 'available',
+  },
+  {
+    id: 'poi-rssa',
+    name: 'RSUD Dr. Saiful Anwar (RSSA Malang)',
+    category: 'hospital',
+    coords: { latitude: -7.9734, longitude: 112.6315 },
+    phone: '(0341) 362101',
+    address: 'Jl. Jaksa Agung Suprapto No. 2, Klojen, Malang',
+    availableBeds: 34,
+    status: 'available',
+  },
+  {
+    id: 'poi-hermina',
+    name: 'RS Hermina Tangkubanprahu Malang',
+    category: 'hospital',
+    coords: { latitude: -7.9702, longitude: 112.6234 },
+    phone: '(0341) 322525',
+    address: 'Jl. Tangkubanprahu No. 33, Kauman, Klojen, Malang',
+    availableBeds: 12,
+    status: 'available',
+  },
+  {
+    id: 'poi-lavalette',
+    name: 'RS Lavalette Malang',
+    category: 'hospital',
+    coords: { latitude: -7.9621, longitude: 112.6358 },
+    phone: '(0341) 470805',
+    address: 'Jl. W.R. Supratman No. 10, Rampal Celaket, Malang',
+    availableBeds: 9,
+    status: 'available',
+  },
+  {
+    id: 'poi-amb-01',
+    name: 'Unit Ambulans Siaga UMM Kampus III',
+    category: 'ambulance',
+    coords: { latitude: -7.9208, longitude: 112.5982 },
+    phone: '118',
+    address: 'Jl. Raya Tlogomas No. 246, Malang',
+    status: 'available',
+  },
+  {
+    id: 'poi-amb-02',
+    name: 'Ambulans Tanggap Darurat Dinoyo',
+    category: 'ambulance',
+    coords: { latitude: -7.9482, longitude: 112.6087 },
+    phone: '119',
+    address: 'Posko Siaga Dinoyo, Malang',
+    status: 'en_route',
+  },
+  {
+    id: 'poi-medic-01',
+    name: 'Relawan Medis First Responder BEM FIKES',
+    category: 'first_responder',
+    coords: { latitude: -7.9231, longitude: 112.5991 },
+    phone: '081234567890',
+    address: 'Kampus II UMM Bendungan Sutami',
+    status: 'available',
+  },
+];
+
+export const DEFAULT_CAMPUS_COORDS = {
+  latitude: -7.9208,
+  longitude: 112.5982,
+};
