@@ -1,5 +1,13 @@
 import React, { useMemo, useCallback, useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, SafeAreaView, StatusBar, Alert } from 'react-native';
+import {
+  View,
+  StyleSheet,
+  SafeAreaView,
+  StatusBar,
+  Alert,
+  ScrollView,
+  useWindowDimensions,
+} from 'react-native';
 import {
   useEmergencyStore,
   selectCurrentLocation,
@@ -29,6 +37,9 @@ import { RxJSSearchPipeline } from '../services/rxjsSearchPipeline';
 import { RealtimeStreamService } from '../services/realtimeStreamService';
 
 export const EmergencyHomeScreen: React.FC = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 768;
+
   // Precision Selectors
   const currentLocation = useEmergencyStore(selectCurrentLocation);
   const selectedPoiId = useEmergencyStore(selectSelectedPOI);
@@ -193,7 +204,7 @@ export const EmergencyHomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#7F1D1D" />
+      <StatusBar barStyle="light-content" />
 
       {/* 1. Header with UMM Branding, Vault, & Medical ID */}
       <HeaderBar
@@ -216,72 +227,110 @@ export const EmergencyHomeScreen: React.FC = () => {
         ambulancesCount={pois.filter((p) => p.category !== 'hospital').length}
       />
 
-      {/* 4. Quick Stats Metric Dashboard Strip */}
-      <QuickStatsStrip
-        nearestPoi={nearestPoi}
-        totalBedsAvailable={totalBedsAvailable}
-        availableAmbulances={availableAmbulances}
-        onCallHotline={handleCallHotline}
+      {isDesktop ? (
+        /* Laptop / Tablet Layout: Command Center 2-Column Split */
+        <>
+          <QuickStatsStrip
+            nearestPoi={nearestPoi}
+            totalBedsAvailable={totalBedsAvailable}
+            availableAmbulances={availableAmbulances}
+            onCallHotline={handleCallHotline}
+          />
+          <StatusBanner
+            isLoading={isLoading}
+            isPermissionGranted={isPermissionGranted}
+            trackingMode={trackingMode}
+            error={error}
+            activeEmergency={!!activeAlert}
+          />
+          <View style={styles.desktopBody}>
+            <View style={styles.desktopMapCol}>
+              <EmergencyMap
+                currentLocation={currentLocation}
+                pois={sortedPois}
+                selectedPoiId={selectedPoiId}
+                onSelectPoi={handleSelectPoi}
+                isEmergencyActive={!!activeAlert}
+              />
+            </View>
+            <View style={styles.desktopListCol}>
+              <HospitalListCard
+                pois={sortedPois}
+                selectedPoiId={selectedPoiId}
+                onSelectPoi={handleSelectPoi}
+                onEmergencyDispatch={handleDispatchPOI}
+                onCallPhone={handleCallPhone}
+              />
+            </View>
+          </View>
+        </>
+      ) : (
+        /* Mobile Phone Layout (iOS & Android): Smooth Vertical Scroll */
+        <ScrollView
+          style={styles.mobileScroll}
+          contentContainerStyle={styles.mobileScrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <QuickStatsStrip
+            nearestPoi={nearestPoi}
+            totalBedsAvailable={totalBedsAvailable}
+            availableAmbulances={availableAmbulances}
+            onCallHotline={handleCallHotline}
+          />
+          <StatusBanner
+            isLoading={isLoading}
+            isPermissionGranted={isPermissionGranted}
+            trackingMode={trackingMode}
+            error={error}
+            activeEmergency={!!activeAlert}
+          />
+          <View style={styles.mobileMapContainer}>
+            <EmergencyMap
+              currentLocation={currentLocation}
+              pois={sortedPois}
+              selectedPoiId={selectedPoiId}
+              onSelectPoi={handleSelectPoi}
+              isEmergencyActive={!!activeAlert}
+            />
+          </View>
+          <View style={styles.mobileListContainer}>
+            <HospitalListCard
+              pois={sortedPois}
+              selectedPoiId={selectedPoiId}
+              onSelectPoi={handleSelectPoi}
+              onEmergencyDispatch={handleDispatchPOI}
+              onCallPhone={handleCallPhone}
+              nestedInScroll={true}
+            />
+          </View>
+        </ScrollView>
+      )}
+
+      {/* 8. Floating Panic Button & Confirmation/Tracker Modal */}
+      <PanicButtonModal
+        visible={!!activeAlert}
+        activeAlert={activeAlert}
+        onTrigger={handlePanicTrigger}
+        onCancel={cancelEmergencyAlert}
       />
 
-      {/* 5. Real-Time GPS Tracking Status & 16ms Indicator */}
-      <StatusBanner
-        isLoading={isLoading}
-        isPermissionGranted={isPermissionGranted}
-        trackingMode={trackingMode}
-        error={error}
-        activeEmergency={!!activeAlert}
+      {/* 9. Medical ID Profile Modal (Persisted with expo-secure-store) */}
+      <MedicalProfileModal
+        visible={isProfileModalOpen}
+        profile={userProfile}
+        onClose={() => setProfileModalOpen(false)}
+        onSaveProfile={updateUserProfile}
       />
 
-      <View style={styles.container}>
-        {/* 6. Tactical Cockpit Radar HUD Screen / Real Map */}
-        <View style={styles.mapContainer}>
-          <EmergencyMap
-            currentLocation={currentLocation}
-            pois={sortedPois}
-            selectedPoiId={selectedPoiId}
-            onSelectPoi={handleSelectPoi}
-            isEmergencyActive={!!activeAlert}
-          />
-        </View>
-
-        {/* 7. Sorted Facility & Ambulance List (Powered by RxJS Pipeline) */}
-        <View style={styles.listContainer}>
-          <HospitalListCard
-            pois={sortedPois}
-            selectedPoiId={selectedPoiId}
-            onSelectPoi={handleSelectPoi}
-            onEmergencyDispatch={handleDispatchPOI}
-            onCallPhone={handleCallPhone}
-          />
-        </View>
-
-        {/* 8. Floating Panic Button & Confirmation/Tracker Modal */}
-        <PanicButtonModal
-          visible={!!activeAlert}
-          activeAlert={activeAlert}
-          onTrigger={handlePanicTrigger}
-          onCancel={cancelEmergencyAlert}
-        />
-
-        {/* 9. Medical ID Profile Modal (Persisted with expo-secure-store) */}
-        <MedicalProfileModal
-          visible={isProfileModalOpen}
-          profile={userProfile}
-          onClose={() => setProfileModalOpen(false)}
-          onSaveProfile={updateUserProfile}
-        />
-
-        {/* 10. Scoped Storage Document Vault Modal (FileSystem documentDirectory) */}
-        <IncidentVaultModal
-          visible={isVaultModalOpen}
-          onClose={() => setVaultModalOpen(false)}
-          vaultDocuments={vaultDocuments}
-          currentLocation={currentLocation}
-          onAddDocument={addVaultDocument}
-          onRemoveDocument={removeVaultDocument}
-        />
-      </View>
+      {/* 10. Scoped Storage Document Vault Modal (FileSystem documentDirectory) */}
+      <IncidentVaultModal
+        visible={isVaultModalOpen}
+        onClose={() => setVaultModalOpen(false)}
+        vaultDocuments={vaultDocuments}
+        currentLocation={currentLocation}
+        onAddDocument={addVaultDocument}
+        onRemoveDocument={removeVaultDocument}
+      />
     </SafeAreaView>
   );
 };
@@ -291,18 +340,35 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#7F1D1D',
   },
-  container: {
+  desktopBody: {
     flex: 1,
-    position: 'relative',
+    flexDirection: 'row',
     backgroundColor: '#F8FAFC',
   },
-  mapContainer: {
-    height: '42%',
-    width: '100%',
-    minHeight: 330,
+  desktopMapCol: {
+    flex: 1.15,
+    height: '100%',
   },
-  listContainer: {
+  desktopListCol: {
+    flex: 0.95,
+    height: '100%',
+    borderLeftWidth: 1,
+    borderLeftColor: '#E2E8F0',
+  },
+  mobileScroll: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  mobileScrollContent: {
+    flexGrow: 1,
+  },
+  mobileMapContainer: {
+    height: 315,
+    width: '100%',
+  },
+  mobileListContainer: {
     flex: 1,
     width: '100%',
+    marginTop: -12,
   },
 });

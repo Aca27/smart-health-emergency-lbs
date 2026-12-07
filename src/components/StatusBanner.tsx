@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 
 interface StatusBannerProps {
   isLoading: boolean;
@@ -11,6 +11,9 @@ interface StatusBannerProps {
 
 export const StatusBanner: React.FC<StatusBannerProps> = React.memo(
   ({ isLoading, isPermissionGranted, trackingMode, error, activeEmergency }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 600;
+
     if (activeEmergency) {
       return (
         <View style={[styles.banner, styles.emergencyBanner]}>
@@ -36,19 +39,21 @@ export const StatusBanner: React.FC<StatusBannerProps> = React.memo(
               { backgroundColor: isPermissionGranted ? '#10B981' : '#F59E0B' },
             ]}
           />
-          <Text style={styles.infoText}>
+          <Text style={[styles.infoText, isPhone && { fontSize: 11 }]} numberOfLines={1}>
             {isLoading
               ? 'Mencari sinyal GPS...'
-              : `LBS Aktif • Mode: ${
+              : `LBS Aktif • ${
                   trackingMode === 'stationary'
-                    ? 'Hemat Daya (Diam)'
+                    ? 'Hemat Daya'
                     : trackingMode === 'walking'
-                    ? 'Bergerak (Responsif)'
-                    : 'Darurat (Ultra-Akurat)'
+                    ? 'Bergerak'
+                    : 'Darurat Akurat'
                 }`}
           </Text>
         </View>
-        <Text style={styles.subText}>16ms Profile: 60 FPS • Haversine Ready</Text>
+        {!isPhone && (
+          <Text style={styles.subText}>16ms Profile: 60 FPS • Haversine Ready</Text>
+        )}
       </View>
     );
   }

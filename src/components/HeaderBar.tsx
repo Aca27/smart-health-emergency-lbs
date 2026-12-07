@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { UserMedicalProfile } from '../types/location';
 
 interface HeaderBarProps {
@@ -11,49 +11,71 @@ interface HeaderBarProps {
 
 export const HeaderBar: React.FC<HeaderBarProps> = React.memo(
   ({ userProfile, onOpenProfile, onOpenVault, vaultCount }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 600;
+    const isTinyPhone = width < 390;
+
     return (
-      <View style={styles.header}>
+      <View style={[styles.header, isPhone && styles.headerPhone]}>
         <View style={styles.brandRow}>
-          <View style={styles.logoBadge}>
-            <Text style={styles.logoIcon}>🚑</Text>
+          <View style={[styles.logoBadge, isPhone && styles.logoBadgePhone]}>
+            <Text style={[styles.logoIcon, isPhone && styles.logoIconPhone]}>🚑</Text>
           </View>
-          <View>
+          <View style={styles.brandTextWrap}>
             <View style={styles.titleWithTag}>
-              <Text style={styles.brandTitle}>MEDRESCUE LBS</Text>
-              <View style={styles.sdgTag}>
-                <Text style={styles.sdgTagText}>UMM RED</Text>
-              </View>
-              <View style={styles.sdgBadge}>
-                <Text style={styles.sdgBadgeText}>M-2 SECURE</Text>
-              </View>
+              <Text style={[styles.brandTitle, isPhone && styles.brandTitlePhone]} numberOfLines={1}>
+                MEDRESCUE LBS
+              </Text>
+              {!isTinyPhone && (
+                <View style={styles.sdgTag}>
+                  <Text style={styles.sdgTagText}>UMM RED</Text>
+                </View>
+              )}
+              {!isPhone && (
+                <View style={styles.sdgBadge}>
+                  <Text style={styles.sdgBadgeText}>M-3 REALTIME</Text>
+                </View>
+              )}
             </View>
-            <Text style={styles.brandSubtitle}>
-              Offline-First & Secure Storage Architecture
+            <Text style={[styles.brandSubtitle, isPhone && styles.brandSubtitlePhone]} numberOfLines={1}>
+              {isPhone ? 'RxJS & Real-Time LBS UMM' : 'Real-Time RxJS Pipeline & Secure Storage'}
             </Text>
           </View>
         </View>
 
         <View style={styles.rightActions}>
           {/* Button 1: Scoped Storage Document Vault */}
-          <TouchableOpacity style={styles.vaultChip} onPress={onOpenVault} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={[styles.vaultChip, isPhone && styles.chipCompact]}
+            onPress={onOpenVault}
+            activeOpacity={0.8}
+          >
             <Text style={styles.vaultIcon}>🗄️</Text>
             <View style={styles.vaultTextContainer}>
-              <Text style={styles.vaultTitle}>Vault</Text>
-              <Text style={styles.vaultBadge}>{vaultCount} Dokumen</Text>
+              <Text style={[styles.vaultTitle, isPhone && styles.chipTitlePhone]}>Vault</Text>
+              <Text style={styles.vaultBadge}>
+                {isTinyPhone ? `${vaultCount}` : `${vaultCount} Dok`}
+              </Text>
             </View>
           </TouchableOpacity>
 
           {/* Button 2: Encrypted Medical ID */}
-          <TouchableOpacity style={styles.profileChip} onPress={onOpenProfile} activeOpacity={0.8}>
-            <View style={styles.profileAvatar}>
+          <TouchableOpacity
+            style={[styles.profileChip, isPhone && styles.chipCompact]}
+            onPress={onOpenProfile}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.profileAvatar, isPhone && styles.profileAvatarPhone]}>
               <Text style={styles.profileAvatarText}>NA</Text>
             </View>
-            <View style={styles.profileTextContainer}>
-              <Text style={styles.profileName} numberOfLines={1}>
-                {userProfile.fullName.split(' ')[0]}
-              </Text>
-              <Text style={styles.profileMeta}>🔐 SecureStore</Text>
-            </View>
+            {!isTinyPhone && (
+              <View style={styles.profileTextContainer}>
+                <Text style={[styles.profileName, isPhone && styles.chipTitlePhone]} numberOfLines={1}>
+                  {userProfile.fullName.split(' ')[0]}
+                </Text>
+                <Text style={styles.profileMeta}>🔐 ID</Text>
+              </View>
+            )}
           </TouchableOpacity>
         </View>
       </View>
@@ -63,7 +85,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(
 
 const styles = StyleSheet.create({
   header: {
-    backgroundColor: '#7F1D1D', // UMM Crimson Maroon
+    backgroundColor: '#7F1D1D',
     paddingHorizontal: 16,
     paddingVertical: 12,
     flexDirection: 'row',
@@ -71,28 +93,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomWidth: 2,
     borderBottomColor: '#991B1B',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
+    gap: 8,
+  },
+  headerPhone: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+    flex: 1,
+    flexShrink: 1,
   },
   logoBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+    width: 40,
+    height: 40,
+    borderRadius: 11,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
     borderColor: '#FCA5A5',
   },
+  logoBadgePhone: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+  },
   logoIcon: {
-    fontSize: 22,
+    fontSize: 20,
+  },
+  logoIconPhone: {
+    fontSize: 17,
+  },
+  brandTextWrap: {
+    flex: 1,
+    flexShrink: 1,
   },
   titleWithTag: {
     flexDirection: 'row',
@@ -104,13 +141,16 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '900',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
+  },
+  brandTitlePhone: {
+    fontSize: 13.5,
   },
   sdgTag: {
     backgroundColor: '#991B1B',
-    paddingHorizontal: 6,
+    paddingHorizontal: 5,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 5,
     borderWidth: 1,
     borderColor: '#F87171',
   },
@@ -123,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#10B981',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 5,
   },
   sdgBadgeText: {
     color: '#FFFFFF',
@@ -136,24 +176,48 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: 1,
   },
+  brandSubtitlePhone: {
+    fontSize: 9.5,
+  },
   rightActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 0,
   },
   vaultChip: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.18)',
     paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: 16,
+    paddingHorizontal: 9,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
-    gap: 6,
+    gap: 5,
+    minHeight: 36,
+  },
+  profileChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingVertical: 5,
+    paddingHorizontal: 9,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    gap: 5,
+    minHeight: 36,
+  },
+  chipCompact: {
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+  },
+  chipTitlePhone: {
+    fontSize: 10,
   },
   vaultIcon: {
-    fontSize: 14,
+    fontSize: 13,
   },
   vaultTextContainer: {
     justifyContent: 'center',
@@ -168,29 +232,23 @@ const styles = StyleSheet.create({
     fontSize: 8,
     fontWeight: '700',
   },
-  profileChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    gap: 6,
-  },
   profileAvatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
   },
+  profileAvatarPhone: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+  },
   profileAvatarText: {
     color: '#7F1D1D',
     fontWeight: '900',
-    fontSize: 10,
+    fontSize: 9,
   },
   profileTextContainer: {
     justifyContent: 'center',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, useWindowDimensions } from 'react-native';
 
 interface TopSearchBarProps {
   searchQuery: string;
@@ -21,14 +21,21 @@ export const TopSearchBar: React.FC<TopSearchBarProps> = React.memo(
     hospitalsCount,
     ambulancesCount,
   }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 600;
+
     return (
-      <View style={styles.topContainer}>
+      <View style={[styles.topContainer, isPhone && styles.topContainerPhone]}>
         {/* Main Search Input */}
-        <View style={styles.searchBar}>
+        <View style={[styles.searchBar, isPhone && styles.searchBarPhone]}>
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
-            style={styles.input}
-            placeholder="Ketik nama RS (UMM, Hermina, RSSA), ambulans, atau nama jalan..."
+            style={[styles.input, isPhone && styles.inputPhone]}
+            placeholder={
+              isPhone
+                ? 'Cari RS UMM, Hermina, RSSA, ambulans...'
+                : 'Ketik nama RS (UMM, Hermina, RSSA), ambulans, atau nama jalan...'
+            }
             placeholderTextColor="#991B1B"
             value={searchQuery}
             onChangeText={onSearchChange}
@@ -40,14 +47,18 @@ export const TopSearchBar: React.FC<TopSearchBarProps> = React.memo(
           )}
         </View>
 
-        {/* Category Pills Bar */}
-        <View style={styles.filterPillsRow}>
+        {/* Category Pills Bar (Horizontally scrollable on compact phones) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterPillsRow}
+        >
           <TouchableOpacity
             style={[styles.pill, filterCategory === 'all' && styles.pillActive]}
             onPress={() => onFilterChange('all')}
           >
             <Text style={[styles.pillText, filterCategory === 'all' && styles.pillTextActive]}>
-              Semua Fasilitas ({poisCount})
+              Semua ({poisCount})
             </Text>
           </TouchableOpacity>
 
@@ -68,7 +79,7 @@ export const TopSearchBar: React.FC<TopSearchBarProps> = React.memo(
               🚑 Ambulans & Relawan ({ambulancesCount})
             </Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
       </View>
     );
   }
@@ -82,6 +93,11 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#991B1B',
+  },
+  topContainerPhone: {
+    paddingHorizontal: 12,
+    paddingTop: 6,
+    paddingBottom: 8,
   },
   searchBar: {
     flexDirection: 'row',
@@ -98,6 +114,11 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
+  searchBarPhone: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 12,
+  },
   searchIcon: {
     fontSize: 16,
     marginRight: 10,
@@ -108,6 +129,9 @@ const styles = StyleSheet.create({
     color: '#7F1D1D',
     fontWeight: '600',
     outlineStyle: 'none' as any,
+  },
+  inputPhone: {
+    fontSize: 12,
   },
   clearBtn: {
     padding: 4,
@@ -121,15 +145,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 8,
     gap: 8,
-    flexWrap: 'wrap',
+    paddingRight: 8,
   },
   pill: {
-    paddingVertical: 5,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 16,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.25)',
+    minHeight: 32,
+    justifyContent: 'center',
   },
   pillActive: {
     backgroundColor: '#FFFFFF',

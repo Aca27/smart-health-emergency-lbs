@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, Alert, TextInput } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Modal,
+  TouchableOpacity,
+  Alert,
+  TextInput,
+  ScrollView,
+  useWindowDimensions,
+} from 'react-native';
 import { EmergencyAlert, TriageLevel } from '../types/emergency';
 
 interface PanicButtonModalProps {
@@ -11,6 +21,8 @@ interface PanicButtonModalProps {
 
 export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
   ({ visible, activeAlert, onTrigger, onCancel }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 600;
     const [isTriggerModalOpen, setIsTriggerModalOpen] = useState(false);
     const [selectedTriage, setSelectedTriage] = useState<TriageLevel>('P1_CRITICAL');
     const [emergencyNotes, setEmergencyNotes] = useState('Dibutuhkan ambulans segera!');
@@ -22,19 +34,21 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
 
     return (
       <>
-        {/* Floating Glowing Panic Button */}
-        <View style={styles.floatingButtonContainer}>
+        {/* Floating Glowing Panic Button (Responsive for HP & Laptop) */}
+        <View style={[styles.floatingButtonContainer, isPhone && styles.floatingButtonContainerPhone]}>
           <TouchableOpacity
-            style={styles.panicButton}
+            style={[styles.panicButton, isPhone && styles.panicButtonPhone]}
             onPress={() => setIsTriggerModalOpen(true)}
             activeOpacity={0.85}
           >
-            <View style={styles.panicIconContainer}>
-              <Text style={styles.panicIcon}>🚨</Text>
+            <View style={[styles.panicIconContainer, isPhone && styles.panicIconContainerPhone]}>
+              <Text style={[styles.panicIcon, isPhone && { fontSize: 17 }]}>🚨</Text>
             </View>
             <View style={styles.panicTextColumn}>
-              <Text style={styles.panicText}>PANIC BUTTON</Text>
-              <Text style={styles.panicSubtext}>Kirim Sinyal Medis Darurat</Text>
+              <Text style={[styles.panicText, isPhone && styles.panicTextPhone]}>PANIC BUTTON</Text>
+              <Text style={[styles.panicSubtext, isPhone && { fontSize: 9 }]}>
+                {isPhone ? 'Darurat Medis' : 'Kirim Sinyal Medis Darurat'}
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -46,10 +60,15 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
           animationType="fade"
         >
           <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.warningIconBadge}>
-                <Text style={{ fontSize: 32 }}>⚠️</Text>
-              </View>
+            <View style={[styles.modalCard, isPhone && styles.modalCardPhone]}>
+              <ScrollView
+                style={{ width: '100%' }}
+                contentContainerStyle={{ alignItems: 'center' }}
+                showsVerticalScrollIndicator={false}
+              >
+                <View style={styles.warningIconBadge}>
+                  <Text style={{ fontSize: 32 }}>⚠️</Text>
+                </View>
               <Text style={styles.modalTitle}>Aktivasi Sinyal Darurat Medis</Text>
               <Text style={styles.modalSubtitle}>
                 Pilih tingkat kedaruratan (*Triage Level*) agar unit medis terdekat dapat menyiapkan perlengkapan yang sesuai.
@@ -116,9 +135,10 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
                   style={styles.sendEmergencyBtn}
                   onPress={handleConfirmTrigger}
                 >
-                  <Text style={styles.sendEmergencyBtnText}>🚨 SIARKAN SINYAL SEKARANG</Text>
+                  <Text style={styles.sendEmergencyBtnText}>🚨 SIARKAN SINYAL</Text>
                 </TouchableOpacity>
               </View>
+              </ScrollView>
             </View>
           </View>
         </Modal>
@@ -174,9 +194,13 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
 const styles = StyleSheet.create({
   floatingButtonContainer: {
     position: 'absolute',
-    bottom: 24,
+    bottom: 22,
     right: 20,
     zIndex: 99,
+  },
+  floatingButtonContainerPhone: {
+    bottom: 16,
+    right: 14,
   },
   panicButton: {
     backgroundColor: '#DC2626',
@@ -195,6 +219,12 @@ const styles = StyleSheet.create({
     gap: 10,
     cursor: 'pointer' as any,
   },
+  panicButtonPhone: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 26,
+    gap: 8,
+  },
   panicIconContainer: {
     width: 38,
     height: 38,
@@ -202,6 +232,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#B91C1C',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  panicIconContainerPhone: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
   },
   panicIcon: {
     fontSize: 20,
@@ -215,6 +250,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     letterSpacing: 0.8,
   },
+  panicTextPhone: {
+    fontSize: 12.5,
+  },
   panicSubtext: {
     color: '#FEE2E2',
     fontSize: 10,
@@ -225,7 +263,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15, 23, 42, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 16,
   },
   modalCard: {
     backgroundColor: '#FFFFFF',
@@ -233,7 +271,12 @@ const styles = StyleSheet.create({
     padding: 24,
     width: '100%',
     maxWidth: 500,
+    maxHeight: '88%',
     alignItems: 'center',
+  },
+  modalCardPhone: {
+    padding: 18,
+    borderRadius: 20,
   },
   warningIconBadge: {
     width: 56,

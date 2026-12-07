@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { PointOfInterest } from '../types/location';
 
 interface HospitalListCardProps {
@@ -8,6 +8,7 @@ interface HospitalListCardProps {
   onSelectPoi: (id: string | null) => void;
   onEmergencyDispatch: (poi: PointOfInterest) => void;
   onCallPhone: (phone: string, name: string) => void;
+  nestedInScroll?: boolean;
 }
 
 export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
@@ -17,7 +18,10 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
     onSelectPoi,
     onEmergencyDispatch,
     onCallPhone,
+    nestedInScroll = false,
   }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 600;
     const renderItem = ({ item }: { item: PointOfInterest & { distanceKm?: number; etaMinutes?: number } }) => {
       const isSelected = selectedPoiId === item.id;
       const isHospital = item.category === 'hospital';
@@ -135,18 +139,21 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
     };
 
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, isPhone && styles.containerPhone]}>
         <View style={styles.listHeaderRow}>
-          <Text style={styles.listHeaderTitle}>📋 DAFTAR FASILITAS TERURUT JARAK (HAVERSINE)</Text>
-          <Text style={styles.listHeaderSub}>Ditemukan {pois.length} titik siaga</Text>
+          <Text style={styles.listHeaderTitle}>
+            {isPhone ? '📋 FASILITAS TERDEKAT (HAVERSINE)' : '📋 DAFTAR FASILITAS TERURUT JARAK (HAVERSINE)'}
+          </Text>
+          <Text style={styles.listHeaderSub}>{pois.length} titik siaga</Text>
         </View>
 
         <FlatList
           data={pois}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, isPhone && styles.listContentPhone]}
           showsVerticalScrollIndicator={false}
+          scrollEnabled={!nestedInScroll}
           initialNumToRender={5}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -171,18 +178,25 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 12,
   },
+  containerPhone: {
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    paddingTop: 10,
+  },
   listHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     marginBottom: 8,
+    gap: 8,
   },
   listHeaderTitle: {
     fontSize: 11,
     fontWeight: '800',
     color: '#7F1D1D',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+    flex: 1,
   },
   listHeaderSub: {
     fontSize: 10,
@@ -191,8 +205,13 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 16,
-    paddingBottom: 28,
+    paddingBottom: 96,
     gap: 12,
+  },
+  listContentPhone: {
+    paddingHorizontal: 12,
+    paddingBottom: 96,
+    gap: 10,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -344,6 +363,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: '#FEE2E2',
     paddingTop: 10,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   etaContainer: {
     flexDirection: 'column',
@@ -362,6 +383,7 @@ const styles = StyleSheet.create({
   actionButtonGroup: {
     flexDirection: 'row',
     gap: 8,
+    alignItems: 'center',
   },
   callButton: {
     backgroundColor: '#FFFFFF',
@@ -370,6 +392,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: '#FCA5A5',
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   callButtonText: {
     color: '#991B1B',
@@ -381,6 +406,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 10,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
     shadowColor: '#B91C1C',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
