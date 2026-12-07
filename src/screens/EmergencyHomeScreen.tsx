@@ -1,4 +1,4 @@
-import React, { useMemo, useCallback, useState, useEffect } from 'react';
+import React, { useMemo, useCallback, useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, SafeAreaView, StatusBar, Alert } from 'react-native';
 import {
   useEmergencyStore,
@@ -23,8 +23,10 @@ import { HospitalListCard } from '../components/HospitalListCard';
 import { PanicButtonModal } from '../components/PanicButtonModal';
 import { MedicalProfileModal } from '../components/MedicalProfileModal';
 import { IncidentVaultModal } from '../components/IncidentVaultModal';
-import { PointOfInterest } from '../types/location';
+import { PointOfInterest, Coordinates } from '../types/location';
 import { TriageLevel } from '../types/emergency';
+import { RxJSSearchPipeline } from '../services/rxjsSearchPipeline';
+import { RealtimeStreamService } from '../services/realtimeStreamService';
 
 export const EmergencyHomeScreen: React.FC = () => {
   // Precision Selectors
@@ -48,14 +50,80 @@ export const EmergencyHomeScreen: React.FC = () => {
   const addVaultDocument = useEmergencyStore((s) => s.addVaultDocument);
   const removeVaultDocument = useEmergencyStore((s) => s.removeVaultDocument);
   const loadInitialOfflineData = useEmergencyStore((s) => s.loadInitialOfflineData);
+  const updatePOIRealtime = useEmergencyStore((s) => s.updatePOIRealtime);
+  const setConnectionStatus = useEmergencyStore((s) => s.setConnectionStatus);
+  const setLastRealtimeEvent = useEmergencyStore((s) => s.setLastRealtimeEvent);
 
-  // Local Search Query State (Milestone 2 standard filter)
+  // RxJS Search State & Pipeline Ref (Milestone 3 - Bagian Aca)
   const [searchQuery, setSearchQuery] = useState('');
+  const [rxjsFilteredPois, setRxjsFilteredPois] = useState<PointOfInterest[]>(pois);
+  const searchPipelineRef = useRef<RxJSSearchPipeline | null>(null);
 
   // 1. Initial Offline Hydration (SecureStore & Scoped Storage)
   useEffect(() => {
     loadInitialOfflineData();
   }, [loadInitialOfflineData]);
+
+  // 2. Milestone 3 (Bagian Aca): Initialize RxJS Search Pipeline once (debounceTime 300ms + distinctUntilChanged + switchMap)
+  useEffect(() => {
+    const pipeline = new RxJSSearchPipeline();
+    pipeline.initialize(pois, (filtered) => {
+      setRxjsFilteredPois(filtered);
+    });
+    searchPipelineRef.current = pipeline;
+
+    return () => {
+      pipeline.destroy();
+    };
+  }, []);
+
+  // Sync updated realtime POI data into RxJS source stream without resetting debounce
+  useEffect(() => {
+    if (searchPipelineRef.current) {
+      searchPipelineRef.current.updateSourcePois(pois);
+    }
+  }, [pois]);
+
+  // Emit search/category event whenever user types or switches category filter
+  useEffect(() => {
+    if (searchPipelineRef.current) {
+      searchPipelineRef.current.emitSearch(searchQuery, filterCategory);
+    }
+  }, [searchQuery, filterCategory]);
+
+  // 3. Milestone 3 (Bagian Aca): Real-Time Telemetry Stream (WebSocket / Supabase Event simulation)
+  useEffect(() => {
+    const realtimeService = RealtimeStreamService.getInstance();
+
+    const connSub = realtimeService.getConnectionStatus$().subscribe((status) => {
+      setConnectionStatus(status);
+    });
+
+    const telemetrySub = realtimeService.getTelemetryStream$().subscribe((event) => {
+      if (event) {
+        setLastRealtimeEvent(event);
+      }
+    });
+
+    realtimeService.startRealtimeStream(
+      (ambulanceId: string, newCoords: Coordinates) => {
+        updatePOIRealtime(ambulanceId, { coords: newCoords });
+      },
+      (hospitalId: string, newBeds: number) => {
+        updatePOIRealtime(hospitalId, { availableBeds: newBeds });
+      }
+    );
+
+    return () => {
+      connSub.unsubscribe();
+      telemetrySub.unsubscribe();
+      realtimeService.stopRealtimeStream();
+    };
+  }, [updatePOIRealtime, setConnectionStatus, setLastRealtimeEvent]);
+
+  // TODO (Dila - Bagian 2 Milestone 3):
+  // 1. Pasang hook useBackgroundTaskSync() untuk menangani AppState background/foreground
+  // 2. Integrasikan offlineFallbackService untuk cache POI & antrean darurat saat offline
 
   // Custom Hook: Adaptive LBS
   const { isLoading, error, isPermissionGranted, trackingMode } = useLocationTracking({
@@ -63,31 +131,11 @@ export const EmergencyHomeScreen: React.FC = () => {
     isEmergencyActive: !!activeAlert,
   });
 
-  // Haversine Spatial Processing memoized on filtered POIs
+  // Haversine Spatial Processing memoized on RxJS filtered POIs
   const sortedPois = useMemo(() => {
-    const cleanQuery = searchQuery.trim().toLowerCase();
-    let filtered = pois;
-
-    if (filterCategory === 'hospital') {
-      filtered = filtered.filter((p) => p.category === 'hospital');
-    } else if (filterCategory === 'ambulance') {
-      filtered = filtered.filter(
-        (p) => p.category === 'ambulance' || p.category === 'first_responder'
-      );
-    }
-
-    if (cleanQuery.length > 0) {
-      filtered = filtered.filter(
-        (item) =>
-          item.name.toLowerCase().includes(cleanQuery) ||
-          (item.address && item.address.toLowerCase().includes(cleanQuery)) ||
-          (item.tags && item.tags.some((t) => t.toLowerCase().includes(cleanQuery)))
-      );
-    }
-
-    if (!currentLocation) return filtered;
-    return sortPOIsByDistance(currentLocation, filtered);
-  }, [currentLocation, pois, filterCategory, searchQuery]);
+    if (!currentLocation) return rxjsFilteredPois;
+    return sortPOIsByDistance(currentLocation, rxjsFilteredPois);
+  }, [currentLocation, rxjsFilteredPois]);
 
   // Aggregate metrics
   const nearestPoi = sortedPois.length > 0 ? sortedPois[0] : null;
@@ -155,7 +203,9 @@ export const EmergencyHomeScreen: React.FC = () => {
         vaultCount={vaultDocuments.length}
       />
 
-      {/* 2. Top Search Bar with Category Pills */}
+      {/* TODO (Dila - Bagian 2 Milestone 3): Pasang komponen <NetworkStatusBar /> (Graceful Offline Fallback Banner) di bawah ini */}
+
+      {/* 2. Top Search Bar with Category Pills (Powered by Aca's RxJS Pipeline) */}
       <TopSearchBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

@@ -32,6 +32,17 @@
   - Izin kamera (`CAMERA`) dan galeri (`READ_MEDIA_IMAGES`) hanya diminta saat pengguna memicu aksi pengambilan foto atau unggah berkas (alur *Just-In-Time*).
   - Dilengkapi dialog penjelasan ramah (*Rationale UX*) sebelum sistem menampilkan izin OS.
 
+### 🚧 Milestone 3 (Pertemuan 11 — Branch `milestone-3`) — Real-Time Data Pipeline & Background Task Processing
+* **Sub-CPMK 9:** Pengelolaan alur data reaktif tingkat lanjut menggunakan RxJS dan penanganan event background.
+* **Pembagian Tugas Rata (50% Aca — 50% Dila):**
+  * **Bagian Aca (50% — Selesai & Terintegrasi):**
+    1. **RxJS Search & Filter Pipeline (`src/services/rxjsSearchPipeline.ts`):** Implementasi `debounceTime(300)`, `distinctUntilChanged()`, dan `switchMap()` dengan `combineLatest` pada fitur pencarian dan filter kategori fasilitas medis (*Zero Race Condition*).
+    2. **Real-Time Telemetry Stream (`src/services/realtimeStreamService.ts`):** Simulasi event channel WebSocket/Realtime (`BehaviorSubject`, `interval`) untuk pembaruan posisi ambulans live dan kapasitas bed IGD RS UMM melalui Zustand Store (`updatePOIRealtime`).
+  * **Bagian Dila (50% — Menunggu Pengerjaan & Push Lanjutan dari Dila):**
+    1. **Graceful Offline Fallbacks (`src/services/offlineFallbackService.ts`):** Cache lokal otomatis & antrean darurat (*offline queue*) saat koneksi terputus.
+    2. **Background Task / AppState Sync (`src/hooks/useBackgroundTaskSync.ts`):** Penanganan transisi `AppState` background/foreground untuk efisiensi baterai & re-sync otomatis.
+    3. **UI Indikator Jaringan (`src/components/NetworkStatusBar.tsx`):** Banner status Online/Reconnecting/Offline beserta tombol *Simulasi Offline* & *Coba Hubungkan*.
+
 ---
 
 ## 🧪 Hasil Pengujian Terautomasi (Unit Testing)
@@ -42,6 +53,9 @@ npm test
 ```
 
 Hasil:
+* `✔ Milestone 3 RxJS Pipeline (Aca): real RxJS debounceTime, distinctUntilChanged & switchMap`
+* `✔ Milestone 3 Realtime Telemetry (Aca): moving ambulance coordinates & bed calculation`
+* `✔ Milestone 3 Realtime Channel (Aca): connection state machine transitions`
 * `✔ Milestone 2 SecureStore: should securely encrypt and retrieve sensitive string`
 * `✔ Milestone 2 SecureStore: should store and retrieve Medical Profile JSON payload`
 * `✔ Milestone 2 Scoped Storage: document metadata structure and quota calculation`
@@ -50,7 +64,7 @@ Hasil:
 * `✔ Haversine: distance between Malang and Surabaya should be approx 70-85 km`
 * `✔ ETA estimation calculates realistic response time (10km at 40km/h = 15 mins)`
 * `✔ Geofence detection within 500 meters`
-* **Total: 8/8 Tests PASSED (100% Success)**
+* **Total: 11/11 Tests PASSED (100% Success)**
 
 ---
 

@@ -1,5 +1,6 @@
 import { Coordinates, PointOfInterest, UserMedicalProfile } from './location';
 import { VaultDocument } from '../services/scopedStorageService';
+import { ConnectionStatus, RealtimeTelemetryEvent } from '../services/realtimeStreamService';
 
 export type TriageLevel = 'P1_CRITICAL' | 'P2_URGENT' | 'P3_NON_URGENT';
 
@@ -30,6 +31,8 @@ export interface EmergencyStoreState {
   vaultDocuments: VaultDocument[];
   mapDisplayMode: 'radar' | 'satellite';
   isSecureStoreLoaded: boolean;
+  connectionStatus: ConnectionStatus;
+  lastRealtimeEvent: RealtimeTelemetryEvent | null;
   
   // Actions
   setCurrentLocation: (coords: Coordinates) => void;
@@ -46,4 +49,7 @@ export interface EmergencyStoreState {
   loadInitialOfflineData: () => Promise<void>;
   addVaultDocument: (doc: VaultDocument) => void;
   removeVaultDocument: (docId: string) => void;
+  updatePOIRealtime: (id: string, updates: Partial<PointOfInterest>) => void;
+  setConnectionStatus: (status: ConnectionStatus) => void;
+  setLastRealtimeEvent: (event: RealtimeTelemetryEvent | null) => void;
 }

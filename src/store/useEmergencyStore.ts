@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Coordinates, UserMedicalProfile } from '../types/location';
+import { Coordinates, PointOfInterest, UserMedicalProfile } from '../types/location';
 import { EmergencyAlert, EmergencyStoreState, TriageLevel } from '../types/emergency';
 import { INITIAL_HOSPITALS_AND_RESCUE, DEFAULT_CAMPUS_COORDS, INITIAL_USER_PROFILE } from '../constants/mockData';
 import {
@@ -11,6 +11,7 @@ import {
   deleteVaultDocument,
   VaultDocument,
 } from '../services/scopedStorageService';
+import { ConnectionStatus, RealtimeTelemetryEvent } from '../services/realtimeStreamService';
 
 export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
   currentLocation: DEFAULT_CAMPUS_COORDS,
@@ -26,6 +27,8 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
   vaultDocuments: [],
   mapDisplayMode: 'radar',
   isSecureStoreLoaded: false,
+  connectionStatus: 'connected',
+  lastRealtimeEvent: null,
 
   setCurrentLocation: (coords: Coordinates) => {
     set((state) => {
@@ -123,6 +126,23 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
       vaultDocuments: state.vaultDocuments.filter((d) => d.id !== docId),
     }));
   },
+
+  /**
+   * Milestone 3 (Bagian Aca): Real-time telemetry patch for moving ambulances & dynamic IGD beds
+   */
+  updatePOIRealtime: (id: string, updates: Partial<PointOfInterest>) => {
+    set((state) => ({
+      pois: state.pois.map((poi) => (poi.id === id ? { ...poi, ...updates } : poi)),
+    }));
+  },
+
+  setConnectionStatus: (status: ConnectionStatus) => {
+    set({ connectionStatus: status });
+  },
+
+  setLastRealtimeEvent: (event: RealtimeTelemetryEvent | null) => {
+    set({ lastRealtimeEvent: event });
+  },
 }));
 
 // Precision Selectors
@@ -135,3 +155,5 @@ export const selectUserProfile = (state: EmergencyStoreState) => state.userProfi
 export const selectIsProfileModalOpen = (state: EmergencyStoreState) => state.isProfileModalOpen;
 export const selectIsVaultModalOpen = (state: EmergencyStoreState) => state.isVaultModalOpen;
 export const selectVaultDocuments = (state: EmergencyStoreState) => state.vaultDocuments;
+export const selectConnectionStatus = (state: EmergencyStoreState) => state.connectionStatus;
+export const selectLastRealtimeEvent = (state: EmergencyStoreState) => state.lastRealtimeEvent;
