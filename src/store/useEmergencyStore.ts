@@ -1,7 +1,16 @@
 import { create } from 'zustand';
-import { Coordinates } from '../types/location';
+import { Coordinates, UserMedicalProfile } from '../types/location';
 import { EmergencyAlert, EmergencyStoreState, TriageLevel } from '../types/emergency';
-import { INITIAL_HOSPITALS_AND_RESCUE, DEFAULT_CAMPUS_COORDS } from '../constants/mockData';
+import { INITIAL_HOSPITALS_AND_RESCUE, DEFAULT_CAMPUS_COORDS, INITIAL_USER_PROFILE } from '../constants/mockData';
+import {
+  loadMedicalProfileEncrypted,
+  saveMedicalProfileEncrypted,
+} from '../services/secureStorageService';
+import {
+  listVaultDocuments,
+  deleteVaultDocument,
+  VaultDocument,
+} from '../services/scopedStorageService';
 
 export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
   currentLocation: DEFAULT_CAMPUS_COORDS,
@@ -9,11 +18,17 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
   activeAlert: null,
   pois: INITIAL_HOSPITALS_AND_RESCUE,
   filterCategory: 'all',
+  searchQuery: '',
   isTrackingActive: true,
+  userProfile: INITIAL_USER_PROFILE,
+  isProfileModalOpen: false,
+  isVaultModalOpen: false,
+  vaultDocuments: [],
+  mapDisplayMode: 'radar',
+  isSecureStoreLoaded: false,
 
   setCurrentLocation: (coords: Coordinates) => {
     set((state) => {
-      // Prevent redundant re-renders if coordinates have not changed significantly
       if (
         state.currentLocation &&
         state.currentLocation.latitude === coords.latitude &&
@@ -34,12 +49,13 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
       const newAlert: EmergencyAlert = {
         id: `ALERT-${Date.now()}`,
         timestamp: Date.now(),
-        userNIM: '202410370110111',
-        userName: 'Nadila Aliza',
+        userNIM: state.userProfile.nim,
+        userName: state.userProfile.fullName,
         triage,
         location: state.currentLocation || DEFAULT_CAMPUS_COORDS,
         notes,
         assignedAmbulanceId: 'poi-amb-01',
+        assignedAmbulanceName: 'Unit Ambulans Siaga UMM Kampus III',
         status: 'dispatched',
       };
       return { activeAlert: newAlert };
@@ -54,15 +70,68 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
     set({ filterCategory: category });
   },
 
+  setSearchQuery: (query: string) => {
+    set({ searchQuery: query });
+  },
+
   setTrackingActive: (active: boolean) => {
     set({ isTrackingActive: active });
   },
+
+  setProfileModalOpen: (open: boolean) => {
+    set({ isProfileModalOpen: open });
+  },
+
+  setVaultModalOpen: (open: boolean) => {
+    set({ isVaultModalOpen: open });
+  },
+
+  setMapDisplayMode: (mode: 'radar' | 'satellite') => {
+    set({ mapDisplayMode: mode });
+  },
+
+  loadInitialOfflineData: async () => {
+    try {
+      const [encryptedProfile, documents] = await Promise.all([
+        loadMedicalProfileEncrypted(),
+        listVaultDocuments(),
+      ]);
+      set({
+        userProfile: encryptedProfile,
+        vaultDocuments: documents,
+        isSecureStoreLoaded: true,
+      });
+    } catch {
+      set({ isSecureStoreLoaded: true });
+    }
+  },
+
+  updateUserProfile: async (profile: UserMedicalProfile) => {
+    set({ userProfile: profile });
+    await saveMedicalProfileEncrypted(profile);
+  },
+
+  addVaultDocument: (doc: VaultDocument) => {
+    set((state) => ({
+      vaultDocuments: [doc, ...state.vaultDocuments],
+    }));
+  },
+
+  removeVaultDocument: async (docId: string) => {
+    await deleteVaultDocument(docId);
+    set((state) => ({
+      vaultDocuments: state.vaultDocuments.filter((d) => d.id !== docId),
+    }));
+  },
 }));
 
-// Precision Selectors to strictly honor the 16-Millisecond Mandate (avoiding full-component re-renders)
+// Precision Selectors
 export const selectCurrentLocation = (state: EmergencyStoreState) => state.currentLocation;
 export const selectSelectedPOI = (state: EmergencyStoreState) => state.selectedPOI;
 export const selectActiveAlert = (state: EmergencyStoreState) => state.activeAlert;
 export const selectPOIs = (state: EmergencyStoreState) => state.pois;
 export const selectFilterCategory = (state: EmergencyStoreState) => state.filterCategory;
-export const selectIsTrackingActive = (state: EmergencyStoreState) => state.isTrackingActive;
+export const selectUserProfile = (state: EmergencyStoreState) => state.userProfile;
+export const selectIsProfileModalOpen = (state: EmergencyStoreState) => state.isProfileModalOpen;
+export const selectIsVaultModalOpen = (state: EmergencyStoreState) => state.isVaultModalOpen;
+export const selectVaultDocuments = (state: EmergencyStoreState) => state.vaultDocuments;

@@ -6,9 +6,8 @@ interface HospitalListCardProps {
   pois: (PointOfInterest & { distanceKm?: number; etaMinutes?: number })[];
   selectedPoiId: string | null;
   onSelectPoi: (id: string | null) => void;
-  filterCategory: 'all' | 'hospital' | 'ambulance';
-  onFilterChange: (category: 'all' | 'hospital' | 'ambulance') => void;
   onEmergencyDispatch: (poi: PointOfInterest) => void;
+  onCallPhone: (phone: string, name: string) => void;
 }
 
 export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
@@ -16,63 +15,120 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
     pois,
     selectedPoiId,
     onSelectPoi,
-    filterCategory,
-    onFilterChange,
     onEmergencyDispatch,
+    onCallPhone,
   }) => {
-    const filteredList = React.useMemo(() => {
-      if (filterCategory === 'all') return pois;
-      return pois.filter((item) =>
-        filterCategory === 'hospital'
-          ? item.category === 'hospital'
-          : item.category === 'ambulance' || item.category === 'first_responder'
-      );
-    }, [pois, filterCategory]);
-
     const renderItem = ({ item }: { item: PointOfInterest & { distanceKm?: number; etaMinutes?: number } }) => {
       const isSelected = selectedPoiId === item.id;
       const isHospital = item.category === 'hospital';
+      const bedPercent = item.totalBeds ? Math.round(((item.availableBeds || 0) / item.totalBeds) * 100) : null;
 
       return (
         <TouchableOpacity
           style={[styles.card, isSelected && styles.selectedCard]}
           onPress={() => onSelectPoi(isSelected ? null : item.id)}
-          activeOpacity={0.8}
+          activeOpacity={0.88}
         >
+          {/* Card Top Row: Category + Distance */}
           <View style={styles.cardHeader}>
-            <View style={styles.titleRow}>
-              <Text style={styles.categoryBadge}>
-                {isHospital ? '🏥 RUMAH SAKIT' : '🚑 AMBULANS / RELAWAN'}
-              </Text>
-              <View style={styles.distanceBadge}>
-                <Text style={styles.distanceText}>📍 {item.distanceKm ?? 0} km</Text>
-              </View>
-            </View>
-
-            <Text style={styles.nameText}>{item.name}</Text>
-            {item.address && <Text style={styles.addressText}>{item.address}</Text>}
-          </View>
-
-          <View style={styles.cardFooter}>
-            <View>
-              <Text style={styles.etaText}>
-                ⏱️ Estimasi Tiba: <Text style={styles.etaHighlight}>{item.etaMinutes ?? 1} Menit</Text>
-              </Text>
-              {item.availableBeds !== undefined && (
-                <Text style={styles.bedsText}>
-                  🛏️ IGD: <Text style={styles.bedsHighlight}>{item.availableBeds} Kamar Siap</Text>
+            <View style={styles.badgeRow}>
+              <View
+                style={[
+                  styles.categoryBadge,
+                  isHospital ? styles.catHospital : styles.catAmbulance,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    isHospital ? styles.catTextHospital : styles.catTextAmbulance,
+                  ]}
+                >
+                  {isHospital ? '🏥 RUMAH SAKIT' : item.category === 'first_responder' ? '🩺 RELAWAN MEDIS' : '🚑 UNIT AMBULANS'}
                 </Text>
+              </View>
+
+              {item.rating && (
+                <View style={styles.ratingBadge}>
+                  <Text style={styles.ratingText}>⭐ {item.rating.toFixed(1)}</Text>
+                </View>
               )}
             </View>
 
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => onEmergencyDispatch(item)}
-            >
-              <Text style={styles.actionButtonText}>
-                {isHospital ? 'Hubungi RS' : 'Panggil Unit'}
-              </Text>
-            </TouchableOpacity>
+            <View style={styles.distanceBadge}>
+              <Text style={styles.distanceText}>📍 {item.distanceKm ?? 0} km</Text>
+            </View>
+          </View>
+
+          {/* Title & Address */}
+          <Text style={styles.nameText}>{item.name}</Text>
+          {item.address && <Text style={styles.addressText} numberOfLines={1}>📍 {item.address}</Text>}
+
+          {/* Tags Chips */}
+          {item.tags && item.tags.length > 0 && (
+            <View style={styles.tagsContainer}>
+              {item.tags.map((tag, i) => (
+                <View key={i} style={styles.tagChip}>
+                  <Text style={styles.tagText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Bed Availability Bar (For Hospitals) */}
+          {isHospital && item.availableBeds !== undefined && (
+            <View style={styles.bedProgressContainer}>
+              <View style={styles.bedTextRow}>
+                <Text style={styles.bedTitle}>🛏️ Ketersediaan Bed IGD:</Text>
+                <Text style={styles.bedCount}>
+                  <Text style={styles.bedHighlight}>{item.availableBeds}</Text> / {item.totalBeds || 25} Kamar Siap
+                </Text>
+              </View>
+              <View style={styles.progressBarTrack}>
+                <View
+                  style={[
+                    styles.progressBarFill,
+                    {
+                      width: `${bedPercent || 60}%`,
+                      backgroundColor: (item.availableBeds || 0) > 10 ? '#10B981' : '#F59E0B',
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          )}
+
+          {/* Card Footer: ETA + Action Buttons */}
+          <View style={styles.cardFooter}>
+            <View style={styles.etaContainer}>
+              <Text style={styles.etaLabel}>Estimasi Tiba:</Text>
+              <Text style={styles.etaValue}>⏱️ ~{item.etaMinutes ?? 1} Menit</Text>
+            </View>
+
+            <View style={styles.actionButtonGroup}>
+              {item.phone && (
+                <TouchableOpacity
+                  style={styles.callButton}
+                  onPress={() => onCallPhone(item.phone!, item.name)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.callButtonText}>📞 Telepon</Text>
+                </TouchableOpacity>
+              )}
+
+              <TouchableOpacity
+                style={[
+                  styles.dispatchButton,
+                  !isHospital && { backgroundColor: '#7F1D1D' },
+                ]}
+                onPress={() => onEmergencyDispatch(item)}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.dispatchButtonText}>
+                  {isHospital ? '🚨 Hubungi RS' : '⚡ Panggil Unit'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </TouchableOpacity>
       );
@@ -80,44 +136,27 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
 
     return (
       <View style={styles.container}>
-        <View style={styles.filterBar}>
-          <TouchableOpacity
-            style={[styles.filterChip, filterCategory === 'all' && styles.filterChipActive]}
-            onPress={() => onFilterChange('all')}
-          >
-            <Text style={[styles.filterText, filterCategory === 'all' && styles.filterTextActive]}>
-              Semua ({pois.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.filterChip, filterCategory === 'hospital' && styles.filterChipActive]}
-            onPress={() => onFilterChange('hospital')}
-          >
-            <Text style={[styles.filterText, filterCategory === 'hospital' && styles.filterTextActive]}>
-              Rumah Sakit
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.filterChip, filterCategory === 'ambulance' && styles.filterChipActive]}
-            onPress={() => onFilterChange('ambulance')}
-          >
-            <Text style={[styles.filterText, filterCategory === 'ambulance' && styles.filterTextActive]}>
-              Ambulans & Relawan
-            </Text>
-          </TouchableOpacity>
+        <View style={styles.listHeaderRow}>
+          <Text style={styles.listHeaderTitle}>📋 DAFTAR FASILITAS TERURUT JARAK (HAVERSINE)</Text>
+          <Text style={styles.listHeaderSub}>Ditemukan {pois.length} titik siaga</Text>
         </View>
 
         <FlatList
-          data={filteredList}
+          data={pois}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
-          initialNumToRender={4}
-          maxToRenderPerBatch={4}
-          windowSize={5}
+          initialNumToRender={5}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyIcon}>🏥🔍</Text>
+              <Text style={styles.emptyTitle}>Fasilitas Tidak Ditemukan</Text>
+              <Text style={styles.emptySubtitle}>
+                Coba ubah kata kunci pencarian di bagian atas layar.
+              </Text>
+            </View>
+          }
         />
       </View>
     );
@@ -128,125 +167,247 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8FAFC',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     paddingTop: 12,
   },
-  filterBar: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    marginBottom: 8,
-    gap: 8,
-  },
-  filterChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    backgroundColor: '#E2E8F0',
-  },
-  filterChipActive: {
-    backgroundColor: '#2563EB',
-  },
-  filterText: {
-    fontSize: 12,
-    color: '#475569',
-    fontWeight: '600',
-  },
-  filterTextActive: {
-    color: '#FFFFFF',
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-    gap: 10,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  selectedCard: {
-    borderColor: '#2563EB',
-    borderWidth: 2,
-    backgroundColor: '#EFF6FF',
-  },
-  cardHeader: {
-    marginBottom: 10,
-  },
-  titleRow: {
+  listHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
-  categoryBadge: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#64748B',
+  listHeaderTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#7F1D1D',
     letterSpacing: 0.5,
   },
-  distanceBadge: {
-    backgroundColor: '#EEF2FF',
+  listHeaderSub: {
+    fontSize: 10,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 28,
+    gap: 12,
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+    shadowColor: '#7F1D1D',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  selectedCard: {
+    borderColor: '#B91C1C',
+    borderWidth: 2,
+    backgroundColor: '#FFF5F5',
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  categoryBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 10,
+    borderRadius: 6,
   },
-  distanceText: {
+  catHospital: {
+    backgroundColor: '#FEE2E2',
+  },
+  catAmbulance: {
+    backgroundColor: '#FEF3C7',
+  },
+  categoryText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  catTextHospital: {
+    color: '#991B1B',
+  },
+  catTextAmbulance: {
+    color: '#B45309',
+  },
+  ratingBadge: {
+    backgroundColor: '#FFFBEB',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  ratingText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#4F46E5',
+    color: '#B45309',
+  },
+  distanceBadge: {
+    backgroundColor: '#FEE2E2',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+  },
+  distanceText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#991B1B',
   },
   nameText: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
     color: '#0F172A',
-    marginBottom: 2,
+    marginBottom: 4,
   },
   addressText: {
     fontSize: 12,
     color: '#64748B',
+    marginBottom: 8,
+  },
+  tagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+  },
+  tagChip: {
+    backgroundColor: '#FFF1F2',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#FFE4E6',
+  },
+  tagText: {
+    fontSize: 10,
+    color: '#9F1239',
+    fontWeight: '600',
+  },
+  bedProgressContainer: {
+    backgroundColor: '#FFF5F5',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+  },
+  bedTextRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  bedTitle: {
+    fontSize: 11,
+    color: '#7F1D1D',
+    fontWeight: '600',
+  },
+  bedCount: {
+    fontSize: 11,
+    color: '#0F172A',
+    fontWeight: '600',
+  },
+  bedHighlight: {
+    color: '#10B981',
+    fontWeight: '800',
+  },
+  progressBarTrack: {
+    height: 6,
+    backgroundColor: '#FEE2E2',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 3,
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingTop: 8,
+    borderTopColor: '#FEE2E2',
+    paddingTop: 10,
   },
-  etaText: {
-    fontSize: 11,
-    color: '#475569',
+  etaContainer: {
+    flexDirection: 'column',
   },
-  etaHighlight: {
-    fontWeight: '700',
+  etaLabel: {
+    fontSize: 10,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  etaValue: {
+    fontSize: 13,
+    fontWeight: '800',
     color: '#059669',
+    marginTop: 1,
   },
-  bedsText: {
-    fontSize: 11,
-    color: '#475569',
-    marginTop: 2,
+  actionButtonGroup: {
+    flexDirection: 'row',
+    gap: 8,
   },
-  bedsHighlight: {
-    fontWeight: '700',
-    color: '#D97706',
-  },
-  actionButton: {
-    backgroundColor: '#2563EB',
+  callButton: {
+    backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
   },
-  actionButtonText: {
-    color: '#FFFFFF',
+  callButtonText: {
+    color: '#991B1B',
     fontSize: 12,
     fontWeight: '700',
+  },
+  dispatchButton: {
+    backgroundColor: '#B91C1C', // UMM Red
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    shadowColor: '#B91C1C',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  dispatchButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    paddingVertical: 36,
+  },
+  emptyIcon: {
+    fontSize: 36,
+    marginBottom: 8,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#7F1D1D',
+  },
+  emptySubtitle: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 4,
+    textAlign: 'center',
   },
 });

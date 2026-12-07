@@ -26,5 +26,19 @@ export interface PointOfInterest {
   distanceKm?: number;
   etaMinutes?: number;
   availableBeds?: number;
+  totalBeds?: number;
   status: 'available' | 'busy' | 'en_route';
+  tags?: string[];
+  rating?: number;
+}
+
+export interface UserMedicalProfile {
+  fullName: string;
+  nim: string;
+  bloodType: string;
+  allergies: string;
+  chronicConditions: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  insuranceNumber: string;
 }

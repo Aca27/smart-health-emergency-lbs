@@ -1,32 +1,129 @@
-import React from 'react';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, Alert } from 'react-native';
-import { EmergencyAlert } from '../types/emergency';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { EmergencyAlert, TriageLevel } from '../types/emergency';
 
 interface PanicButtonModalProps {
   visible: boolean;
   activeAlert: EmergencyAlert | null;
-  onTrigger: () => void;
+  onTrigger: (triage: TriageLevel, notes: string) => void;
   onCancel: () => void;
 }
 
 export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
   ({ visible, activeAlert, onTrigger, onCancel }) => {
+    const [isTriggerModalOpen, setIsTriggerModalOpen] = useState(false);
+    const [selectedTriage, setSelectedTriage] = useState<TriageLevel>('P1_CRITICAL');
+    const [emergencyNotes, setEmergencyNotes] = useState('Dibutuhkan ambulans segera!');
+
+    const handleConfirmTrigger = () => {
+      setIsTriggerModalOpen(false);
+      onTrigger(selectedTriage, emergencyNotes);
+    };
+
     return (
       <>
-        {/* Floating Panic Button on Main Screen */}
+        {/* Floating Glowing Panic Button */}
         <View style={styles.floatingButtonContainer}>
           <TouchableOpacity
             style={styles.panicButton}
-            onPress={onTrigger}
+            onPress={() => setIsTriggerModalOpen(true)}
             activeOpacity={0.85}
           >
-            <Text style={styles.panicIcon}>🚨</Text>
-            <Text style={styles.panicText}>PANIC BUTTON</Text>
-            <Text style={styles.panicSubtext}>Kirim Sinyal Darurat</Text>
+            <View style={styles.panicIconContainer}>
+              <Text style={styles.panicIcon}>🚨</Text>
+            </View>
+            <View style={styles.panicTextColumn}>
+              <Text style={styles.panicText}>PANIC BUTTON</Text>
+              <Text style={styles.panicSubtext}>Kirim Sinyal Medis Darurat</Text>
+            </View>
           </TouchableOpacity>
         </View>
 
-        {/* Modal when Emergency is Triggered */}
+        {/* Modal 1: Select Triage & Confirm Dispatch */}
+        <Modal
+          visible={isTriggerModalOpen}
+          transparent={true}
+          animationType="fade"
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.warningIconBadge}>
+                <Text style={{ fontSize: 32 }}>⚠️</Text>
+              </View>
+              <Text style={styles.modalTitle}>Aktivasi Sinyal Darurat Medis</Text>
+              <Text style={styles.modalSubtitle}>
+                Pilih tingkat kedaruratan (*Triage Level*) agar unit medis terdekat dapat menyiapkan perlengkapan yang sesuai.
+              </Text>
+
+              {/* Triage Level Selector */}
+              <View style={styles.triageContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.triageOption,
+                    selectedTriage === 'P1_CRITICAL' && styles.triageP1Active,
+                  ]}
+                  onPress={() => setSelectedTriage('P1_CRITICAL')}
+                >
+                  <Text style={styles.triageOptionTitle}>🔴 P1: KRITIS (Trauma / Jantung / Cedera Parah)</Text>
+                  <Text style={styles.triageOptionSub}>Mendapat prioritas ambulans sirine gawat darurat tercepat.</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.triageOption,
+                    selectedTriage === 'P2_URGENT' && styles.triageP2Active,
+                  ]}
+                  onPress={() => setSelectedTriage('P2_URGENT')}
+                >
+                  <Text style={styles.triageOptionTitle}>🟡 P2: MENDESAK (Patah Tulang / Perdarahan)</Text>
+                  <Text style={styles.triageOptionSub}>Unit responder pertolongan pertama disiagakan.</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.triageOption,
+                    selectedTriage === 'P3_NON_URGENT' && styles.triageP3Active,
+                  ]}
+                  onPress={() => setSelectedTriage('P3_NON_URGENT')}
+                >
+                  <Text style={styles.triageOptionTitle}>🟢 P3: NON-KRITIS (Pertolongan Umum / P3K)</Text>
+                  <Text style={styles.triageOptionSub}>Penanganan rawat jalan / evakuasi standar.</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Emergency Notes Input */}
+              <View style={styles.notesContainer}>
+                <Text style={styles.notesLabel}>Catatan Lokasi / Kondisi Singkat:</Text>
+                <TextInput
+                  style={styles.notesInput}
+                  value={emergencyNotes}
+                  onChangeText={setEmergencyNotes}
+                  placeholder="Misal: Korban berada di dekat gerbang 3 UMM..."
+                  placeholderTextColor="#94A3B8"
+                />
+              </View>
+
+              {/* Buttons */}
+              <View style={styles.modalActionRow}>
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={() => setIsTriggerModalOpen(false)}
+                >
+                  <Text style={styles.cancelBtnText}>Batal</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.sendEmergencyBtn}
+                  onPress={handleConfirmTrigger}
+                >
+                  <Text style={styles.sendEmergencyBtnText}>🚨 SIARKAN SINYAL SEKARANG</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Modal 2: Active Dispatch Tracker (Shown when alert is triggered) */}
         <Modal
           visible={visible && !!activeAlert}
           transparent={true}
@@ -38,16 +135,17 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
                 <Text style={styles.alertPulseIcon}>🚨</Text>
               </View>
 
-              <Text style={styles.modalTitle}>SINYAL GAWAT DARURAT DIAKTIFKAN</Text>
+              <Text style={styles.modalTitle}>SINYAL GAWAT DARURAT AKTIF</Text>
               <Text style={styles.modalSubtitle}>
-                Lokasi GPS Anda berhasil disiarkan ke unit ambulans dan fasilitas medis terdekat.
+                GPS real-time Anda telah disiarkan ke jaringan RS & armada ambulans Malang.
               </Text>
 
               <View style={styles.infoBox}>
-                <Text style={styles.infoLabel}>Pengirim: <Text style={styles.infoValue}>Nadila Aliza (NIM: 202410370110111)</Text></Text>
-                <Text style={styles.infoLabel}>Prioritas: <Text style={styles.infoValueCritical}>P1 (Kritis / Triage Merah)</Text></Text>
-                <Text style={styles.infoLabel}>Unit Ditugaskan: <Text style={styles.infoValue}>Ambulans Siaga UMM (118)</Text></Text>
-                <Text style={styles.infoLabel}>Estimasi Tiba: <Text style={styles.infoValue}>~4 Menit (Sesuai Kalkulasi Haversine)</Text></Text>
+                <Text style={styles.infoLabel}>Pengirim: <Text style={styles.infoValue}>Nadila Aliza (202410370110111)</Text></Text>
+                <Text style={styles.infoLabel}>Tingkat Kedaruratan: <Text style={styles.infoValueCritical}>{activeAlert?.triage}</Text></Text>
+                <Text style={styles.infoLabel}>Unit Ditugaskan: <Text style={styles.infoValue}>{activeAlert?.assignedAmbulanceName || 'Ambulans Siaga UMM'}</Text></Text>
+                <Text style={styles.infoLabel}>Catatan: <Text style={styles.infoValue}>{activeAlert?.notes}</Text></Text>
+                <Text style={styles.infoLabel}>Estimasi Tiba: <Text style={[styles.infoValue, { color: '#059669' }]}>~3 - 5 Menit (Haversine)</Text></Text>
               </View>
 
               <TouchableOpacity
@@ -76,33 +174,46 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
 const styles = StyleSheet.create({
   floatingButtonContainer: {
     position: 'absolute',
-    bottom: 20,
+    bottom: 24,
     right: 20,
     zIndex: 99,
   },
   panicButton: {
     backgroundColor: '#DC2626',
-    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
     shadowColor: '#DC2626',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.5,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 8,
     borderWidth: 2,
     borderColor: '#FCA5A5',
+    gap: 10,
+    cursor: 'pointer' as any,
+  },
+  panicIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#B91C1C',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   panicIcon: {
-    fontSize: 24,
+    fontSize: 20,
+  },
+  panicTextColumn: {
+    flexDirection: 'column',
   },
   panicText: {
     color: '#FFFFFF',
     fontWeight: '900',
     fontSize: 14,
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   panicSubtext: {
     color: '#FEE2E2',
@@ -111,17 +222,129 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 24,
+    padding: 20,
   },
   modalCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 24,
     width: '100%',
+    maxWidth: 500,
     alignItems: 'center',
+  },
+  warningIconBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FEF3C7',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0F172A',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  modalSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
+    textAlign: 'center',
+    marginBottom: 16,
+    lineHeight: 18,
+  },
+  triageContainer: {
+    width: '100%',
+    gap: 8,
+    marginBottom: 14,
+  },
+  triageOption: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    cursor: 'pointer' as any,
+  },
+  triageP1Active: {
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
+  },
+  triageP2Active: {
+    borderColor: '#D97706',
+    backgroundColor: '#FFFBEB',
+  },
+  triageP3Active: {
+    borderColor: '#059669',
+    backgroundColor: '#F0FDF4',
+  },
+  triageOptionTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  triageOptionSub: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 2,
+  },
+  notesContainer: {
+    width: '100%',
+    marginBottom: 16,
+  },
+  notesLabel: {
+    fontSize: 11,
+    color: '#475569',
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  notesInput: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13,
+    color: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    outlineStyle: 'none' as any,
+  },
+  modalActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelBtnText: {
+    color: '#64748B',
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  sendEmergencyBtn: {
+    flex: 2,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendEmergencyBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 12,
+    letterSpacing: 0.5,
   },
   alertPulse: {
     width: 68,
@@ -134,19 +357,6 @@ const styles = StyleSheet.create({
   },
   alertPulseIcon: {
     fontSize: 36,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#991B1B',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    color: '#4B5563',
-    textAlign: 'center',
-    marginBottom: 16,
   },
   infoBox: {
     backgroundColor: '#F8FAFC',

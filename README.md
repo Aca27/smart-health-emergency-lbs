@@ -1,108 +1,68 @@
-# 🚑 Smart Health & Emergency Response System (SDG 3)
-### Proyek Besar Mata Kuliah Pemrograman Mobile (Kelas D)
+# 🚑 MEDRESCUE LBS — Smart Health & Emergency Response System (SDG 3)
+### Proyek Besar Mata Kuliah Pemrograman Mobile (Kelas D) — UMM Red Edition
 **Dosen Pengampu:** Hariyady, S.Kom, MT.  
 **Program Studi:** Informatika, Fakultas Teknik  
 
 ---
 
-## 👥 Profil Pengembang (Kelompok)
-* **Anggota 1 (Lead System Architect & Security Engineer):** Nadila Aliza (NIM: `202410370110111`)
-* **Anggota 2 (Lead Frontend & Performance Specialist):** [Nama Anggota 2] (NIM: `[NIM 2]`)
-* **Anggota 3 (Lead Hardware & Spatial/Network Engineer):** [Nama Anggota 3] (NIM: `[NIM 3]`)
+## 👥 Profil Kelompok
+* **Aca (Nadila Aliza - NIM: `202410370110111`):** *Lead System Architect & Spatial/Security Engineer*
+* **Dila ([Nama Lengkap Dila] - NIM: `[NIM Dila]`):** *Lead Frontend, Performance & AIK Documentation Specialist*
 
 ---
 
-## 🎯 Fokus Milestone 1 (Pertemuan 9) — Inisialisasi Modul LBS & Interactive Mapping Engine
-Memenuhi capaian **Sub-CPMK 7**: Mahasiswa mampu mengintegrasikan layanan berbasis lokasi (LBS), pemetaan interaktif, dan komputasi spasial pada aplikasi mobile.
+## 🎯 Capaian Pengembangan Sistem (Milestones)
 
-### ✅ Deliverables yang Telah Diimplementasikan:
-1. **Konfigurasi `react-native-maps` & `expo-location`**:
-   - Runtime permissions dialog dengan fallback informatif saat izin ditolak.
-   - Graceful fallback radar view saat dijalankan di simulator web/tanpa Google Play Services.
-2. **Implementasi Custom Hook `useLocationTracking`**:
-   - Menggunakan interval jarak adaptif (`distanceInterval` & `timeInterval` otomatis beralih saat diam vs darurat) guna menghemat daya baterai.
-   - Kepatuhan **Architect's Audit Check 3**: Pembersihan listener `watchPositionAsync` melalui fungsi unsubscribe pada *unmount* (Zero Memory Leak).
-3. **Komputasi Spasial Formulasi Haversine**:
-   - Implementasi matematis murni jari-jari bumi $R = 6371\text{ km}$ pada `src/utils/haversine.ts`.
-   - Estimasi Response Time / ETA (kecepatan rata-rata ambulans 40 km/jam).
-   - Pengurutan dinamis fasilitas medis (RS UMM, RSSA, Hermina, Lavalette, Posko Ambulans) berdasarkan jarak terdekat dari pengguna.
-   - Unit testing terautomasi via Node Test Runner (`npm test`).
-4. **Arsitektur State Unidirectional Data Flow (Zustand UDF)**:
-   - Terisolasi pada `src/store/useEmergencyStore.ts`.
-   - Precision selectors untuk mencegah *unnecessary re-renders* dan memenuhi target **16-Millisecond Mandate (60 FPS)**.
-5. **One-Tap Panic Button (SDG 3)**:
-   - Tombol cepat meluncurkan sinyal darurat dan menampilkan unit ambulans siaga terdekat.
+### ✅ Milestone 1 (Pertemuan 9) — Inisialisasi Modul LBS & Interactive Mapping Engine
+* **Sub-CPMK 7:** Integrasi LBS, pemetaan interaktif, dan komputasi spasial.
+* Custom Hook `useLocationTracking` adaptif (20m saat standby, 5m saat darurat) dengan zero memory leak.
+* Komputasi spasial matematis **Formulasi Haversine ($R = 6371\text{ km}$)** & estimasi waktu respon ambulans (ETA $40\text{ km/jam}$).
+* Tactical Cockpit Radar HUD UMM Red & switcher ke peta fisik jalanan **OpenStreetMap**.
+* Tombol panik darurat berjenjang (*Triage P1 Kritis, P2 Mendesak, P3 Non-Darurat*).
 
----
-
-## 🏗️ Struktur Direktori Proyek
-
-```
-smart-health-emergency-lbs/
-├── src/
-│   ├── components/
-│   │   ├── EmergencyMap.tsx          # Peta interaktif & radar fallback LBS
-│   │   ├── HospitalListCard.tsx      # Daftar fasilitas terurut jarak Haversine
-│   │   ├── PanicButtonModal.tsx      # Tombol panik darurat & modal konfirmasi
-│   │   └── StatusBanner.tsx          # Indikator status sensor GPS & profiling 16ms
-│   ├── constants/
-│   │   └── mockData.ts               # Dataset koordinat RS & armada ambulans Malang
-│   ├── hooks/
-│   │   └── useLocationTracking.ts    # Custom hook adaptive distance interval LBS
-│   ├── screens/
-│   │   └── EmergencyHomeScreen.tsx   # Layar utama terintegrasi
-│   ├── store/
-│   │   └── useEmergencyStore.ts      # Zustand Store UDF & Precision Selectors
-│   ├── types/
-│   │   ├── emergency.ts              # Interface alert, triage P1/P2/P3, & store
-│   │   └── location.ts               # Interface koordinat, POI, & LBS state
-│   └── utils/
-│       ├── haversine.ts              # Formulasi matematika Haversine & ETA
-│       └── haversine.test.js         # Automated Unit Tests
-├── app.json                          # Konfigurasi perizinan Android/iOS
-├── App.tsx                           # Root Entry Point
-├── package.json                      # Konfigurasi dependensi
-└── tsconfig.json                     # Konfigurasi TypeScript
-```
+### ✅ Milestone 2 (Pertemuan 10) — Offline-First Architecture & Secure Storage Integration
+* **Sub-CPMK 8:** Penyimpanan terenkripsi hardware-backed dan pengelolaan berkas lokal Scoped Storage.
+* **Deliverable 1 (`expo-secure-store`):**
+  - Enkripsi hardware-backed (AES-256 via Android Keystore / iOS Keychain) untuk data profil medis sensitif (NIK, Golongan Darah, Alergi, Riwayat Asma, Kontak Darurat, dan BPJS) serta token sesi darurat.
+  - Arsitektur *Offline-First*: Data otomatis terhidrasi saat aplikasi dibuka tanpa koneksi internet.
+* **Deliverable 2 (`expo-file-system` - `documentDirectory`):**
+  - Pengelolaan berkas lokal terisolasi (*Scoped Storage Sandbox*) pada direktori `FileSystem.documentDirectory + 'medical_vault/'`.
+  - Penyimpanan foto dokumentasi kondisi korban darurat dan berkas rujukan medis lengkap dengan metadata ukuran file serta watermark koordinat GPS LBS.
+* **Deliverable 3 (Just-In-Time Runtime Permissions):**
+  - Izin kamera (`CAMERA`) dan galeri (`READ_MEDIA_IMAGES`) hanya diminta saat pengguna memicu aksi pengambilan foto atau unggah berkas (alur *Just-In-Time*).
+  - Dilengkapi dialog penjelasan ramah (*Rationale UX*) sebelum sistem menampilkan izin OS.
 
 ---
 
-## 🧪 Menjalankan Pengujian Terautomasi (Unit Testing)
-Untuk memastikan akurasi formulasi spasial Haversine dan pendeteksian geofence:
+## 🧪 Hasil Pengujian Terautomasi (Unit Testing)
+Dijalankan menggunakan Node.js Test Runner:
 
 ```bash
 npm test
 ```
 
-Hasil uji:
-* `Haversine: distance between identical coordinates should be 0` ✔
-* `Haversine: distance between Malang and Surabaya should be approx 70-85 km` ✔
-* `ETA estimation calculates realistic response time` ✔
-* `Geofence detection within 500 meters` ✔
+Hasil:
+* `✔ Milestone 2 SecureStore: should securely encrypt and retrieve sensitive string`
+* `✔ Milestone 2 SecureStore: should store and retrieve Medical Profile JSON payload`
+* `✔ Milestone 2 Scoped Storage: document metadata structure and quota calculation`
+* `✔ Milestone 2 Just-In-Time Permissions: state transition flow`
+* `✔ Haversine: distance between identical coordinates should be 0`
+* `✔ Haversine: distance between Malang and Surabaya should be approx 70-85 km`
+* `✔ ETA estimation calculates realistic response time (10km at 40km/h = 15 mins)`
+* `✔ Geofence detection within 500 meters`
+* **Total: 8/8 Tests PASSED (100% Success)**
 
 ---
 
-## 🚀 Panduan Menjalankan Aplikasi
-1. Buka terminal di folder proyek:
-   ```bash
-   cd smart-health-emergency-lbs
-   ```
-2. Jalankan Expo Development Server:
-   ```bash
-   npx expo start
-   ```
-3. Scan QR code dengan aplikasi **Expo Go** pada smartphone Android fisik, atau tekan `a` untuk emulator Android, atau tekan `w` untuk mode web.
+## 📋 Teks Laporan Google Sheet (Kolom "Minggu 10")
 
----
-
-## 📋 Architect's Audit Checklist & Integrasi AIK
-* **Check 1: Explicit Error Handling & Permissions**  
-  Penanganan status izin lokasi diperiksa sebelum memulai pelacakan. Jika ditolak, sistem memberikan fallback lokasi default Kampus III UMM tanpa menyebabkan crash aplikasi.
-* **Check 2: Graceful Fallbacks & Skeleton UI**  
-  Komponen peta memiliki fallback Radar Visual interaktif ketika library native belum terinisialisasi.
-* **Check 3: Unsubscribe & Cleanup (Zero Memory Leak)**  
-  Langganan pelacak GPS dibersihkan seketika komponen di-*unmount* melalui ref tracking.
-* **Nilai AIK (Ikhlas, Itqan, Amanah)**  
-  - *Itqan (Ketelitian/Profesionalisme):* Kode terstruktur rapi, tervalidasi dengan unit test, dan mematuhi 16ms mandate.  
-  - *Amanah (Dapat Dipercaya):* Data koordinat pasien dijaga keakuratannya dan disiapkan untuk enkripsi data sensitif (expo-secure-store).  
-  - *Ikhlas:* Berorientasi pada kemaslahatan masyarakat melalui penanganan darurat medis (SDG 3).
+```text
+[Topik A: Smart Health & Emergency Response System - SDG 3]
+Progres Minggu 10 (Milestone 2 - Offline-First & Secure Storage):
+1. Integrasi expo-secure-store untuk enkripsi hardware-backed (Android Keystore / iOS Keychain) data medis sensitif (NIK, Golongan Darah, Alergi, BPJS, Kontak Darurat).
+2. Implementasi arsitektur Offline-First (otomatis me-load profil medis terenkripsi tanpa butuh internet).
+3. Integrasi expo-file-system (documentDirectory) untuk Scoped Storage Sandbox pada modal 'Vault Dokumen Medis' lengkap dengan watermark koordinat GPS & ukuran berkas.
+4. Penanganan Runtime Permissions (Kamera, Galeri, Lokasi) berbasis alur Just-In-Time (JIT) dan UX dialog edukatif.
+5. Automated testing: 8/8 unit test lolos (Haversine spasial + SecureStore + Scoped Storage).
+Repo: https://github.com/Aca27/smart-health-emergency-lbs
+```

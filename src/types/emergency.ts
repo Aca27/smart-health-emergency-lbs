@@ -1,4 +1,5 @@
-import { Coordinates } from './location';
+import { Coordinates, PointOfInterest, UserMedicalProfile } from './location';
+import { VaultDocument } from '../services/scopedStorageService';
 
 export type TriageLevel = 'P1_CRITICAL' | 'P2_URGENT' | 'P3_NON_URGENT';
 
@@ -11,6 +12,7 @@ export interface EmergencyAlert {
   location: Coordinates;
   notes: string;
   assignedAmbulanceId?: string;
+  assignedAmbulanceName?: string;
   status: 'pending' | 'dispatched' | 'arrived' | 'resolved';
 }
 
@@ -18,15 +20,30 @@ export interface EmergencyStoreState {
   currentLocation: Coordinates | null;
   selectedPOI: string | null;
   activeAlert: EmergencyAlert | null;
-  pois: import('./location').PointOfInterest[];
+  pois: PointOfInterest[];
   filterCategory: 'all' | 'hospital' | 'ambulance';
+  searchQuery: string;
   isTrackingActive: boolean;
+  userProfile: UserMedicalProfile;
+  isProfileModalOpen: boolean;
+  isVaultModalOpen: boolean;
+  vaultDocuments: VaultDocument[];
+  mapDisplayMode: 'radar' | 'satellite';
+  isSecureStoreLoaded: boolean;
   
-  // Actions adhering to Zustand UDF
+  // Actions
   setCurrentLocation: (coords: Coordinates) => void;
   setSelectedPOI: (id: string | null) => void;
   triggerPanicButton: (triage: TriageLevel, notes?: string) => void;
   cancelEmergencyAlert: () => void;
   setFilterCategory: (category: 'all' | 'hospital' | 'ambulance') => void;
+  setSearchQuery: (query: string) => void;
   setTrackingActive: (active: boolean) => void;
+  setProfileModalOpen: (open: boolean) => void;
+  setVaultModalOpen: (open: boolean) => void;
+  setMapDisplayMode: (mode: 'radar' | 'satellite') => void;
+  updateUserProfile: (profile: UserMedicalProfile) => Promise<void>;
+  loadInitialOfflineData: () => Promise<void>;
+  addVaultDocument: (doc: VaultDocument) => void;
+  removeVaultDocument: (docId: string) => void;
 }

@@ -8,23 +8,28 @@
     "userInterfaceStyle": "light",
     "splash": {
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#7F1D1D"
     },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Aplikasi membutuhkan izin lokasi untuk mendeteksi posisi korban darurat dan memetakan ambulans serta rumah sakit terdekat.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Aplikasi membutuhkan lokasi real-time untuk navigasi penjemputan darurat."
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Aplikasi membutuhkan lokasi real-time untuk navigasi penjemputan darurat.",
+        "NSCameraUsageDescription": "Aplikasi membutuhkan izin kamera untuk mengambil foto dokumentasi kondisi darurat korban dan surat rujukan medis.",
+        "NSPhotoLibraryUsageDescription": "Aplikasi membutuhkan izin galeri untuk mengunggah dokumen rekam medis ke Scoped Storage Sandbox."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#7F1D1D"
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "FOREGROUND_SERVICE"
+        "FOREGROUND_SERVICE",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
