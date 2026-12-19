@@ -19,10 +19,14 @@ import {
   selectIsProfileModalOpen,
   selectIsVaultModalOpen,
   selectVaultDocuments,
+  selectConnectionStatus,
+  selectLastRealtimeEvent,
 } from '../store/useEmergencyStore';
 import { useLocationTracking } from '../hooks/useLocationTracking';
+import { useBackgroundTaskSync } from '../hooks/useBackgroundTaskSync';
 import { sortPOIsByDistance } from '../utils/haversine';
 import { HeaderBar } from '../components/HeaderBar';
+import { NetworkStatusBar } from '../components/NetworkStatusBar';
 import { TopSearchBar } from '../components/TopSearchBar';
 import { QuickStatsStrip } from '../components/QuickStatsStrip';
 import { StatusBanner } from '../components/StatusBanner';
@@ -35,6 +39,10 @@ import { PointOfInterest, Coordinates } from '../types/location';
 import { TriageLevel } from '../types/emergency';
 import { RxJSSearchPipeline } from '../services/rxjsSearchPipeline';
 import { RealtimeStreamService } from '../services/realtimeStreamService';
+import {
+  saveOfflinePOISnapshot,
+  enqueueOfflineDispatch,
+} from '../services/offlineFallbackService';
 
 export const EmergencyHomeScreen: React.FC = () => {
   const { width } = useWindowDimensions();
@@ -50,6 +58,8 @@ export const EmergencyHomeScreen: React.FC = () => {
   const isProfileModalOpen = useEmergencyStore(selectIsProfileModalOpen);
   const isVaultModalOpen = useEmergencyStore(selectIsVaultModalOpen);
   const vaultDocuments = useEmergencyStore(selectVaultDocuments);
+  const connectionStatus = useEmergencyStore(selectConnectionStatus);
+  const lastRealtimeEvent = useEmergencyStore(selectLastRealtimeEvent);
 
   const setSelectedPOI = useEmergencyStore((s) => s.setSelectedPOI);
   const setFilterCategory = useEmergencyStore((s) => s.setFilterCategory);
@@ -132,9 +142,41 @@ export const EmergencyHomeScreen: React.FC = () => {
     };
   }, [updatePOIRealtime, setConnectionStatus, setLastRealtimeEvent]);
 
-  // TODO (Dila - Bagian 2 Milestone 3):
-  // 1. Pasang hook useBackgroundTaskSync() untuk menangani AppState background/foreground
-  // 2. Integrasikan offlineFallbackService untuk cache POI & antrean darurat saat offline
+  // 4. Milestone 3 (Bagian Dila): Background Task Sync & Graceful Offline Fallbacks
+  const handleAmbulanceMoved = useCallback(
+    (ambulanceId: string, newCoords: Coordinates) => {
+      updatePOIRealtime(ambulanceId, { coords: newCoords });
+    },
+    [updatePOIRealtime]
+  );
+
+  const handleBedUpdated = useCallback(
+    (hospitalId: string, newBeds: number) => {
+      updatePOIRealtime(hospitalId, { availableBeds: newBeds });
+    },
+    [updatePOIRealtime]
+  );
+
+  const handleQueueFlushed = useCallback((flushedCount: number) => {
+    Alert.alert(
+      '🔄 Sinkronisasi Otomatis Berhasil',
+      `${flushedCount} sinyal/antrean darurat offline telah dikirim setelah koneksi kembali aktif.`
+    );
+  }, []);
+
+  const { appState, pendingQueueCount, refreshQueueCount } = useBackgroundTaskSync({
+    connectionStatus,
+    onAmbulanceMoved: handleAmbulanceMoved,
+    onBedUpdated: handleBedUpdated,
+    onQueueFlushed: handleQueueFlushed,
+  });
+
+  // Save offline POI snapshot whenever connected & POIs update
+  useEffect(() => {
+    if (connectionStatus === 'connected' && pois.length > 0) {
+      saveOfflinePOISnapshot(pois);
+    }
+  }, [connectionStatus, pois]);
 
   // Custom Hook: Adaptive LBS
   const { isLoading, error, isPermissionGranted, trackingMode } = useLocationTracking({
@@ -172,19 +214,67 @@ export const EmergencyHomeScreen: React.FC = () => {
   );
 
   const handlePanicTrigger = useCallback(
-    (triage: TriageLevel, notes: string) => {
+    async (triage: TriageLevel, notes: string) => {
       triggerPanicButton(triage, notes);
+      if (connectionStatus !== 'connected') {
+        await enqueueOfflineDispatch({
+          id: `QUEUE-PANIC-${Date.now()}`,
+          createdAt: Date.now(),
+          type: 'PANIC_ALERT',
+          payload: {
+            poiId: 'poi-amb-01',
+            poiName: 'Unit Ambulans Siaga UMM',
+            timestamp: Date.now(),
+          },
+        });
+        refreshQueueCount();
+        Alert.alert(
+          '📦 Disimpan ke Antrean Offline',
+          'Koneksi sedang terputus. Sinyal darurat disimpan aman dan akan dikirim otomatis saat koneksi pulih.'
+        );
+      }
     },
-    [triggerPanicButton]
+    [triggerPanicButton, connectionStatus, refreshQueueCount]
   );
 
-  const handleDispatchPOI = useCallback((poi: PointOfInterest) => {
-    Alert.alert(
-      `🚨 Panggilan Penugasan: ${poi.name}`,
-      `Menghubungi unit medis (${poi.phone || '118'})...\nEstimasi jarak tempuh: ${poi.distanceKm} km.`,
-      [{ text: 'OK' }]
-    );
+  const handleDispatchPOI = useCallback(
+    async (poi: PointOfInterest) => {
+      if (connectionStatus !== 'connected') {
+        await enqueueOfflineDispatch({
+          id: `QUEUE-DISPATCH-${Date.now()}`,
+          createdAt: Date.now(),
+          type: 'DISPATCH_UNIT',
+          payload: {
+            poiId: poi.id,
+            poiName: poi.name,
+            timestamp: Date.now(),
+          },
+        });
+        refreshQueueCount();
+        Alert.alert(
+          `📦 Antrean Offline: ${poi.name}`,
+          `Mode offline aktif — permintaan unit medis disimpan dan siap dikirim otomatis saat online. Nomor langsung: ${poi.phone || '118'}`
+        );
+        return;
+      }
+
+      Alert.alert(
+        `🚨 Panggilan Penugasan: ${poi.name}`,
+        `Menghubungi unit medis (${poi.phone || '118'})...\nEstimasi jarak tempuh: ${poi.distanceKm} km.`,
+        [{ text: 'OK' }]
+      );
+    },
+    [connectionStatus, refreshQueueCount]
+  );
+
+  const handleReconnect = useCallback(() => {
+    RealtimeStreamService.getInstance().reconnect();
   }, []);
+
+  const handleToggleSimulateOffline = useCallback(() => {
+    const isCurrentlyConnected = connectionStatus === 'connected';
+    RealtimeStreamService.getInstance().setNetworkStatus(!isCurrentlyConnected);
+  }, [connectionStatus]);
 
   const handleCallPhone = useCallback((phone: string, name: string) => {
     Alert.alert(
@@ -214,9 +304,17 @@ export const EmergencyHomeScreen: React.FC = () => {
         vaultCount={vaultDocuments.length}
       />
 
-      {/* TODO (Dila - Bagian 2 Milestone 3): Pasang komponen <NetworkStatusBar /> (Graceful Offline Fallback Banner) di bawah ini */}
+      {/* 2. Network Status Bar (Graceful Offline Fallback & Live Event Indicator) */}
+      <NetworkStatusBar
+        connectionStatus={connectionStatus}
+        pendingQueueCount={pendingQueueCount}
+        appStateLabel={appState}
+        liveEventNote={lastRealtimeEvent?.payload?.statusNote || null}
+        onReconnect={handleReconnect}
+        onToggleSimulateOffline={handleToggleSimulateOffline}
+      />
 
-      {/* 2. Top Search Bar with Category Pills (Powered by Aca's RxJS Pipeline) */}
+      {/* 3. Top Search Bar with Category Pills (Powered by Aca's RxJS Pipeline) */}
       <TopSearchBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}

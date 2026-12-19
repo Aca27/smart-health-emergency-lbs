@@ -11,6 +11,7 @@ import {
   deleteVaultDocument,
   VaultDocument,
 } from '../services/scopedStorageService';
+import { loadOfflinePOISnapshot } from '../services/offlineFallbackService';
 import { ConnectionStatus, RealtimeTelemetryEvent } from '../services/realtimeStreamService';
 
 export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
@@ -95,15 +96,17 @@ export const useEmergencyStore = create<EmergencyStoreState>((set) => ({
 
   loadInitialOfflineData: async () => {
     try {
-      const [encryptedProfile, documents] = await Promise.all([
+      const [encryptedProfile, documents, cachedSnapshot] = await Promise.all([
         loadMedicalProfileEncrypted(),
         listVaultDocuments(),
+        loadOfflinePOISnapshot(),
       ]);
-      set({
+      set((state) => ({
         userProfile: encryptedProfile,
         vaultDocuments: documents,
+        pois: cachedSnapshot && cachedSnapshot.pois.length > 0 ? cachedSnapshot.pois : state.pois,
         isSecureStoreLoaded: true,
-      });
+      }));
     } catch {
       set({ isSecureStoreLoaded: true });
     }
