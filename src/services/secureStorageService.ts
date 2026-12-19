@@ -12,6 +12,11 @@ const SECURE_KEYS = {
 // In-memory / web fallback storage for browser simulation
 const webMemoryStorage: Record<string, string> = {};
 
+function getWebLocalStorage(): Storage | null {
+  const g = globalThis as { window?: { localStorage?: Storage } };
+  return g?.window?.localStorage || null;
+}
+
 /**
  * Checks whether hardware-backed secure storage is supported on current platform
  */
@@ -31,10 +36,11 @@ export async function isHardwareSecureStorageAvailable(): Promise<boolean> {
 export async function setSecureItem(key: string, value: string): Promise<boolean> {
   if (Platform.OS === 'web') {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      const storage = getWebLocalStorage();
+      if (storage) {
         // Obfuscated/Base64 web fallback
         const encoded = btoa(unescape(encodeURIComponent(value)));
-        window.localStorage.setItem(`@medrescue_sec_${key}`, encoded);
+        storage.setItem(`@medrescue_sec_${key}`, encoded);
       } else {
         webMemoryStorage[key] = value;
       }
@@ -63,8 +69,9 @@ export async function setSecureItem(key: string, value: string): Promise<boolean
 export async function getSecureItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        const item = window.localStorage.getItem(`@medrescue_sec_${key}`);
+      const storage = getWebLocalStorage();
+      if (storage) {
+        const item = storage.getItem(`@medrescue_sec_${key}`);
         if (!item) return webMemoryStorage[key] || null;
         return decodeURIComponent(escape(atob(item)));
       }
@@ -88,8 +95,9 @@ export async function getSecureItem(key: string): Promise<string | null> {
  */
 export async function deleteSecureItem(key: string): Promise<boolean> {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(`@medrescue_sec_${key}`);
+    const storage = getWebLocalStorage();
+    if (storage) {
+      storage.removeItem(`@medrescue_sec_${key}`);
     }
     delete webMemoryStorage[key];
     return true;

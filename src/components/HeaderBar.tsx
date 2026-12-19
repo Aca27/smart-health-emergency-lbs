@@ -14,6 +14,12 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(
     const { width } = useWindowDimensions();
     const isPhone = width < 600;
     const isTinyPhone = width < 390;
+    const initials = React.useMemo(() => {
+      const parts = userProfile.fullName.trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'MR';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }, [userProfile.fullName]);
 
     return (
       <View style={[styles.header, isPhone && styles.headerPhone]}>
@@ -66,7 +72,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = React.memo(
             activeOpacity={0.8}
           >
             <View style={[styles.profileAvatar, isPhone && styles.profileAvatarPhone]}>
-              <Text style={styles.profileAvatarText}>NA</Text>
+              <Text style={styles.profileAvatarText}>{initials}</Text>
             </View>
             {!isTinyPhone && (
               <View style={styles.profileTextContainer}>

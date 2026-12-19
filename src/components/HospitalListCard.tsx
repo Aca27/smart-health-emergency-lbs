@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { PointOfInterest } from '../types/location';
@@ -26,129 +26,132 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
   }) => {
     const { width } = useWindowDimensions();
     const isPhone = width < 600;
-    const renderItem = ({
-      item,
-      index,
-    }: {
-      item: PointOfInterest & { distanceKm?: number; etaMinutes?: number };
-      index: number;
-    }) => {
-      const isSelected = selectedPoiId === item.id;
-      const isHospital = item.category === 'hospital';
-      const bedPercent = item.totalBeds ? Math.round(((item.availableBeds || 0) / item.totalBeds) * 100) : null;
+    const renderItem = useCallback(
+      ({
+        item,
+        index,
+      }: {
+        item: PointOfInterest & { distanceKm?: number; etaMinutes?: number };
+        index: number;
+      }) => {
+        const isSelected = selectedPoiId === item.id;
+        const isHospital = item.category === 'hospital';
+        const bedPercent = item.totalBeds ? Math.round(((item.availableBeds || 0) / item.totalBeds) * 100) : null;
 
-      return (
-        <Animated.View entering={FadeInDown.delay(Math.min(index * 45, 220)).duration(280)}>
-          <TouchableOpacity
-            style={[styles.card, isSelected && styles.selectedCard]}
-            onPress={() => onSelectPoi(isSelected ? null : item.id)}
-            activeOpacity={0.88}
-          >
-          {/* Card Top Row: Category + Distance */}
-          <View style={styles.cardHeader}>
-            <View style={styles.badgeRow}>
-              <View
-                style={[
-                  styles.categoryBadge,
-                  isHospital ? styles.catHospital : styles.catAmbulance,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.categoryText,
-                    isHospital ? styles.catTextHospital : styles.catTextAmbulance,
-                  ]}
-                >
-                  {isHospital ? '🏥 RUMAH SAKIT' : item.category === 'first_responder' ? '🩺 RELAWAN MEDIS' : '🚑 UNIT AMBULANS'}
-                </Text>
-              </View>
-
-              {item.rating && (
-                <View style={styles.ratingBadge}>
-                  <Text style={styles.ratingText}>⭐ {item.rating.toFixed(1)}</Text>
-                </View>
-              )}
-            </View>
-
-            <View style={styles.distanceBadge}>
-              <Text style={styles.distanceText}>📍 {item.distanceKm ?? 0} km</Text>
-            </View>
-          </View>
-
-          {/* Title & Address */}
-          <Text style={styles.nameText}>{item.name}</Text>
-          {item.address && <Text style={styles.addressText} numberOfLines={1}>📍 {item.address}</Text>}
-
-          {/* Tags Chips */}
-          {item.tags && item.tags.length > 0 && (
-            <View style={styles.tagsContainer}>
-              {item.tags.map((tag, i) => (
-                <View key={i} style={styles.tagChip}>
-                  <Text style={styles.tagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* Bed Availability Bar (For Hospitals) */}
-          {isHospital && item.availableBeds !== undefined && (
-            <View style={styles.bedProgressContainer}>
-              <View style={styles.bedTextRow}>
-                <Text style={styles.bedTitle}>🛏️ Ketersediaan Bed IGD:</Text>
-                <Text style={styles.bedCount}>
-                  <Text style={styles.bedHighlight}>{item.availableBeds}</Text> / {item.totalBeds || 25} Kamar Siap
-                </Text>
-              </View>
-              <View style={styles.progressBarTrack}>
+        return (
+          <Animated.View entering={FadeInDown.delay(Math.min(index * 45, 220)).duration(280)}>
+            <TouchableOpacity
+              style={[styles.card, isSelected && styles.selectedCard]}
+              onPress={() => onSelectPoi(isSelected ? null : item.id)}
+              activeOpacity={0.88}
+            >
+            {/* Card Top Row: Category + Distance */}
+            <View style={styles.cardHeader}>
+              <View style={styles.badgeRow}>
                 <View
                   style={[
-                    styles.progressBarFill,
-                    {
-                      width: `${bedPercent || 60}%`,
-                      backgroundColor: (item.availableBeds || 0) > 10 ? '#10B981' : '#F59E0B',
-                    },
+                    styles.categoryBadge,
+                    isHospital ? styles.catHospital : styles.catAmbulance,
                   ]}
-                />
+                >
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      isHospital ? styles.catTextHospital : styles.catTextAmbulance,
+                    ]}
+                  >
+                    {isHospital ? '🏥 RUMAH SAKIT' : item.category === 'first_responder' ? '🩺 RELAWAN MEDIS' : '🚑 UNIT AMBULANS'}
+                  </Text>
+                </View>
+
+                {item.rating && (
+                  <View style={styles.ratingBadge}>
+                    <Text style={styles.ratingText}>⭐ {item.rating.toFixed(1)}</Text>
+                  </View>
+                )}
+              </View>
+
+              <View style={styles.distanceBadge}>
+                <Text style={styles.distanceText}>📍 {item.distanceKm ?? 0} km</Text>
               </View>
             </View>
-          )}
 
-          {/* Card Footer: ETA + Action Buttons */}
-          <View style={styles.cardFooter}>
-            <View style={styles.etaContainer}>
-              <Text style={styles.etaLabel}>Estimasi Tiba:</Text>
-              <Text style={styles.etaValue}>⏱️ ~{item.etaMinutes ?? 1} Menit</Text>
-            </View>
+            {/* Title & Address */}
+            <Text style={styles.nameText}>{item.name}</Text>
+            {item.address && <Text style={styles.addressText} numberOfLines={1}>📍 {item.address}</Text>}
 
-            <View style={styles.actionButtonGroup}>
-              {item.phone && (
+            {/* Tags Chips */}
+            {item.tags && item.tags.length > 0 && (
+              <View style={styles.tagsContainer}>
+                {item.tags.map((tag, i) => (
+                  <View key={i} style={styles.tagChip}>
+                    <Text style={styles.tagText}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Bed Availability Bar (For Hospitals) */}
+            {isHospital && item.availableBeds !== undefined && (
+              <View style={styles.bedProgressContainer}>
+                <View style={styles.bedTextRow}>
+                  <Text style={styles.bedTitle}>🛏️ Ketersediaan Bed IGD:</Text>
+                  <Text style={styles.bedCount}>
+                    <Text style={styles.bedHighlight}>{item.availableBeds}</Text> / {item.totalBeds || 25} Kamar Siap
+                  </Text>
+                </View>
+                <View style={styles.progressBarTrack}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      {
+                        width: `${bedPercent || 60}%`,
+                        backgroundColor: (item.availableBeds || 0) > 10 ? '#10B981' : '#F59E0B',
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
+
+            {/* Card Footer: ETA + Action Buttons */}
+            <View style={styles.cardFooter}>
+              <View style={styles.etaContainer}>
+                <Text style={styles.etaLabel}>Estimasi Tiba:</Text>
+                <Text style={styles.etaValue}>⏱️ ~{item.etaMinutes ?? 1} Menit</Text>
+              </View>
+
+              <View style={styles.actionButtonGroup}>
+                {item.phone && (
+                  <TouchableOpacity
+                    style={styles.callButton}
+                    onPress={() => onCallPhone(item.phone!, item.name)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.callButtonText}>📞 Telepon</Text>
+                  </TouchableOpacity>
+                )}
+
                 <TouchableOpacity
-                  style={styles.callButton}
-                  onPress={() => onCallPhone(item.phone!, item.name)}
+                  style={[
+                    styles.dispatchButton,
+                    !isHospital && { backgroundColor: '#7F1D1D' },
+                  ]}
+                  onPress={() => onEmergencyDispatch(item)}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.callButtonText}>📞 Telepon</Text>
+                  <Text style={styles.dispatchButtonText}>
+                    {isHospital ? '🚨 Hubungi RS' : '⚡ Panggil Unit'}
+                  </Text>
                 </TouchableOpacity>
-              )}
-
-              <TouchableOpacity
-                style={[
-                  styles.dispatchButton,
-                  !isHospital && { backgroundColor: '#7F1D1D' },
-                ]}
-                onPress={() => onEmergencyDispatch(item)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.dispatchButtonText}>
-                  {isHospital ? '🚨 Hubungi RS' : '⚡ Panggil Unit'}
-                </Text>
-              </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </TouchableOpacity>
-        </Animated.View>
-      );
-    };
+          </TouchableOpacity>
+          </Animated.View>
+        );
+      },
+      [selectedPoiId, onSelectPoi, onCallPhone, onEmergencyDispatch]
+    );
 
     return (
       <View style={[styles.container, isPhone && styles.containerPhone]}>

@@ -19,6 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
   withSpring,
+  cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
 import { EmergencyAlert, TriageLevel } from '../types/emergency';
@@ -51,7 +52,12 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
         -1,
         true
       );
-    }, [pulseScale]);
+      // Architect's Audit Check 3: Cancel Reanimated animations on unmount
+      return () => {
+        cancelAnimation(pulseScale);
+        cancelAnimation(pressScale);
+      };
+    }, [pulseScale, pressScale]);
 
     const animatedBtnStyle = useAnimatedStyle(() => ({
       transform: [{ scale: pulseScale.value * pressScale.value }],

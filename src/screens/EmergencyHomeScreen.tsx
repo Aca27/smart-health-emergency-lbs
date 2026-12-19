@@ -196,14 +196,23 @@ export const EmergencyHomeScreen: React.FC = () => {
     return sortPOIsByDistance(currentLocation, rxjsFilteredPois);
   }, [currentLocation, rxjsFilteredPois]);
 
-  // Aggregate metrics
+  // Aggregate metrics (Memoized for 16ms Mandate compliance)
   const nearestPoi = sortedPois.length > 0 ? sortedPois[0] : null;
   const totalBedsAvailable = useMemo(() => {
     return pois.reduce((acc, curr) => acc + (curr.availableBeds || 0), 0);
   }, [pois]);
+  const hospitalsCount = useMemo(() => {
+    return pois.filter((p) => p.category === 'hospital').length;
+  }, [pois]);
   const availableAmbulances = useMemo(() => {
     return pois.filter((p) => p.category === 'ambulance' || p.category === 'first_responder').length;
   }, [pois]);
+  const nonHospitalCount = useMemo(() => pois.length - hospitalsCount, [pois.length, hospitalsCount]);
+
+  const handleOpenProfile = useCallback(() => setProfileModalOpen(true), [setProfileModalOpen]);
+  const handleCloseProfile = useCallback(() => setProfileModalOpen(false), [setProfileModalOpen]);
+  const handleOpenVault = useCallback(() => setVaultModalOpen(true), [setVaultModalOpen]);
+  const handleCloseVault = useCallback(() => setVaultModalOpen(false), [setVaultModalOpen]);
 
   const handleSelectPoi = useCallback(
     (id: string | null) => {
@@ -312,8 +321,8 @@ export const EmergencyHomeScreen: React.FC = () => {
         {/* 1. Header with UMM Branding, Vault, & Medical ID */}
         <HeaderBar
           userProfile={userProfile}
-          onOpenProfile={() => setProfileModalOpen(true)}
-          onOpenVault={() => setVaultModalOpen(true)}
+          onOpenProfile={handleOpenProfile}
+          onOpenVault={handleOpenVault}
           vaultCount={vaultDocuments.length}
         />
 
@@ -334,8 +343,8 @@ export const EmergencyHomeScreen: React.FC = () => {
           filterCategory={filterCategory}
           onFilterChange={handleFilterChange}
           poisCount={pois.length}
-          hospitalsCount={pois.filter((p) => p.category === 'hospital').length}
-          ambulancesCount={pois.filter((p) => p.category !== 'hospital').length}
+          hospitalsCount={hospitalsCount}
+          ambulancesCount={nonHospitalCount}
         />
 
         {isSplitLayout ? (
@@ -432,14 +441,14 @@ export const EmergencyHomeScreen: React.FC = () => {
       <MedicalProfileModal
         visible={isProfileModalOpen}
         profile={userProfile}
-        onClose={() => setProfileModalOpen(false)}
+        onClose={handleCloseProfile}
         onSaveProfile={updateUserProfile}
       />
 
       {/* 10. Scoped Storage Document Vault Modal (FileSystem documentDirectory) */}
       <IncidentVaultModal
         visible={isVaultModalOpen}
-        onClose={() => setVaultModalOpen(false)}
+        onClose={handleCloseVault}
         vaultDocuments={vaultDocuments}
         currentLocation={currentLocation}
         onAddDocument={addVaultDocument}

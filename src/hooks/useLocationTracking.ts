@@ -155,6 +155,10 @@ export function useLocationTracking({
           }
         );
 
+        if (!isMounted) {
+          subscription.remove();
+          return;
+        }
         locationSubscriptionRef.current = subscription;
       } catch (err: any) {
         if (isMounted) {

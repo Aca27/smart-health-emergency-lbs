@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedStyle,
   withRepeat,
   withTiming,
+  cancelAnimation,
   Easing,
 } from 'react-native-reanimated';
 
@@ -24,6 +25,10 @@ const SkeletonCardItem: React.FC = React.memo(() => {
       -1,
       true
     );
+    // Architect's Audit Check 3: Cancel UI-thread animation on unmount
+    return () => {
+      cancelAnimation(shimmerOpacity);
+    };
   }, [shimmerOpacity]);
 
   const animatedStyle = useAnimatedStyle(() => ({

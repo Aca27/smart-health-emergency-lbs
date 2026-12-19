@@ -54,6 +54,17 @@
   - `KeyboardAvoidingView` pada halaman utama serta modal input (`MedicalProfileModal`, `PanicButtonModal`, `IncidentVaultModal`).
   - `SkeletonLoader.tsx` dengan efek shimmer `react-native-reanimated` saat aplikasi melakukan hidrasi awal.
 
+### ✅ Milestone 5 (Pertemuan 13 — Branch `milestone-5`) — AI Vibe Coding Refactoring, 16ms Profiling & Memory Leak Audit
+* **Sub-CPMK 11:** Audit arsitektural, optimasi performa 60 FPS, dan evaluasi etika engineering (AIK).
+* **Refaktorisasi Kode (Antigravity IDE):**
+  - Resolusi penuh seluruh error TypeScript (`npx tsc --noEmit` **0 errors**), ekstraksi helper `getWebLocalStorage()`, dan penghitungan inisial profil dinamis di `HeaderBar.tsx`.
+* **Architect’s Audit Protocol:**
+  - **Check 1 (Explicit Error Handling & Permissions):** Seluruh operasi GPS, SecureStore, dan Camera/Gallery JIT dibungkus `try/catch` & dialog ramah.
+  - **Check 2 (Graceful Fallbacks & Skeleton UI):** `SkeletonLoader` aktif saat hidrasi awal, `offlineFallbackService` menjaga snapshot & antrean offline, serta fallback koordinat Kampus III UMM.
+  - **Check 3 (Unsubscribe & Zero Memory Leak):** `subscription.remove()` pada GPS & `AppState`, guard `isMounted` setelah async `watchPositionAsync`, `pipeline.destroy()` pada RxJS, `stopRealtimeStream()`, dan `cancelAnimation()` pada seluruh shared value `react-native-reanimated`.
+* **16-Millisecond Mandate (60 FPS Profiling):**
+  - Seluruh komponen dibungkus `React.memo`, kalkulasi berat & filter kategori di-cache dengan `useMemo`, callback distabilkan dengan `useCallback`, plus modul `src/utils/profilerAudit.ts`.
+
 ---
 
 ## 🧪 Hasil Pengujian Terautomasi (Unit Testing)
@@ -64,12 +75,13 @@ npm test
 ```
 
 Hasil:
+* `✔ Milestone 5 Architect Audit Check 1-3 & 16ms Profiling Benchmark (4 tests)`
 * `✔ Milestone 4 UI Polish, Rotation & Reanimated/SafeArea Verification (4 tests)`
 * `✔ Milestone 3 Offline Fallbacks & Background Sync: enqueue/dedup, POI snapshot, AppState sync (3 tests)`
 * `✔ Milestone 3 RxJS Pipeline & Realtime Telemetry: real RxJS operators & ambulance telemetry (3 tests)`
 * `✔ Milestone 2 SecureStore, Scoped Storage & JIT Permissions (4 tests)`
 * `✔ Milestone 1 Haversine, ETA & Geofence (4 tests)`
-* **Total: 18/18 Tests PASSED (100% Success)**
+* **Total: 22/22 Tests PASSED (100% Success)**
 
 ---
 
