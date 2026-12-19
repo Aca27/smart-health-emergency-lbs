@@ -160,3 +160,4 @@ export const selectIsVaultModalOpen = (state: EmergencyStoreState) => state.isVa
 export const selectVaultDocuments = (state: EmergencyStoreState) => state.vaultDocuments;
 export const selectConnectionStatus = (state: EmergencyStoreState) => state.connectionStatus;
 export const selectLastRealtimeEvent = (state: EmergencyStoreState) => state.lastRealtimeEvent;
+export const selectIsSecureStoreLoaded = (state: EmergencyStoreState) => state.isSecureStoreLoaded;

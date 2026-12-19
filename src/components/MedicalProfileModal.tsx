@@ -8,6 +8,8 @@ import {
   TextInput,
   ScrollView,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { UserMedicalProfile } from '../types/location';
 
@@ -46,7 +48,10 @@ export const MedicalProfileModal: React.FC<MedicalProfileModalProps> = React.mem
 
     return (
       <Modal visible={visible} transparent={true} animationType="slide">
-        <View style={styles.overlay}>
+        <KeyboardAvoidingView
+          style={styles.overlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalContent}>
             {/* Header */}
             <View style={styles.header}>
@@ -212,7 +217,7 @@ export const MedicalProfileModal: React.FC<MedicalProfileModalProps> = React.mem
               </View>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     );
   }

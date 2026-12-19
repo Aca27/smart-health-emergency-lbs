@@ -1,6 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { PointOfInterest } from '../types/location';
+import { SkeletonLoader } from './SkeletonLoader';
 
 interface HospitalListCardProps {
   pois: (PointOfInterest & { distanceKm?: number; etaMinutes?: number })[];
@@ -9,6 +11,7 @@ interface HospitalListCardProps {
   onEmergencyDispatch: (poi: PointOfInterest) => void;
   onCallPhone: (phone: string, name: string) => void;
   nestedInScroll?: boolean;
+  isLoading?: boolean;
 }
 
 export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
@@ -19,20 +22,28 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
     onEmergencyDispatch,
     onCallPhone,
     nestedInScroll = false,
+    isLoading = false,
   }) => {
     const { width } = useWindowDimensions();
     const isPhone = width < 600;
-    const renderItem = ({ item }: { item: PointOfInterest & { distanceKm?: number; etaMinutes?: number } }) => {
+    const renderItem = ({
+      item,
+      index,
+    }: {
+      item: PointOfInterest & { distanceKm?: number; etaMinutes?: number };
+      index: number;
+    }) => {
       const isSelected = selectedPoiId === item.id;
       const isHospital = item.category === 'hospital';
       const bedPercent = item.totalBeds ? Math.round(((item.availableBeds || 0) / item.totalBeds) * 100) : null;
 
       return (
-        <TouchableOpacity
-          style={[styles.card, isSelected && styles.selectedCard]}
-          onPress={() => onSelectPoi(isSelected ? null : item.id)}
-          activeOpacity={0.88}
-        >
+        <Animated.View entering={FadeInDown.delay(Math.min(index * 45, 220)).duration(280)}>
+          <TouchableOpacity
+            style={[styles.card, isSelected && styles.selectedCard]}
+            onPress={() => onSelectPoi(isSelected ? null : item.id)}
+            activeOpacity={0.88}
+          >
           {/* Card Top Row: Category + Distance */}
           <View style={styles.cardHeader}>
             <View style={styles.badgeRow}>
@@ -135,6 +146,7 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
             </View>
           </View>
         </TouchableOpacity>
+        </Animated.View>
       );
     };
 
@@ -144,27 +156,33 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
           <Text style={styles.listHeaderTitle}>
             {isPhone ? '📋 FASILITAS TERDEKAT (HAVERSINE)' : '📋 DAFTAR FASILITAS TERURUT JARAK (HAVERSINE)'}
           </Text>
-          <Text style={styles.listHeaderSub}>{pois.length} titik siaga</Text>
+          <Text style={styles.listHeaderSub}>
+            {isLoading ? 'Memuat...' : `${pois.length} titik siaga`}
+          </Text>
         </View>
 
-        <FlatList
-          data={pois}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={[styles.listContent, isPhone && styles.listContentPhone]}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={!nestedInScroll}
-          initialNumToRender={5}
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={styles.emptyIcon}>🏥🔍</Text>
-              <Text style={styles.emptyTitle}>Fasilitas Tidak Ditemukan</Text>
-              <Text style={styles.emptySubtitle}>
-                Coba ubah kata kunci pencarian di bagian atas layar.
-              </Text>
-            </View>
-          }
-        />
+        {isLoading ? (
+          <SkeletonLoader count={3} />
+        ) : (
+          <FlatList
+            data={pois}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={[styles.listContent, isPhone && styles.listContentPhone]}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={!nestedInScroll}
+            initialNumToRender={5}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyIcon}>🏥🔍</Text>
+                <Text style={styles.emptyTitle}>Fasilitas Tidak Ditemukan</Text>
+                <Text style={styles.emptySubtitle}>
+                  Coba ubah kata kunci pencarian di bagian atas layar.
+                </Text>
+              </View>
+            }
+          />
+        )}
       </View>
     );
   }

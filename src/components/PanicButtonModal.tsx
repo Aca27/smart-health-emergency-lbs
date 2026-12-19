@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,8 +8,19 @@ import {
   Alert,
   TextInput,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  withSpring,
+  Easing,
+} from 'react-native-reanimated';
 import { EmergencyAlert, TriageLevel } from '../types/emergency';
 
 interface PanicButtonModalProps {
@@ -27,6 +38,25 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
     const [selectedTriage, setSelectedTriage] = useState<TriageLevel>('P1_CRITICAL');
     const [emergencyNotes, setEmergencyNotes] = useState('Dibutuhkan ambulans segera!');
 
+    // Reanimated 60 FPS micro-interactions (pulse & spring press)
+    const pulseScale = useSharedValue(1);
+    const pressScale = useSharedValue(1);
+
+    useEffect(() => {
+      pulseScale.value = withRepeat(
+        withSequence(
+          withTiming(1.04, { duration: 750, easing: Easing.inOut(Easing.ease) }),
+          withTiming(1.0, { duration: 750, easing: Easing.inOut(Easing.ease) })
+        ),
+        -1,
+        true
+      );
+    }, [pulseScale]);
+
+    const animatedBtnStyle = useAnimatedStyle(() => ({
+      transform: [{ scale: pulseScale.value * pressScale.value }],
+    }));
+
     const handleConfirmTrigger = () => {
       setIsTriggerModalOpen(false);
       onTrigger(selectedTriage, emergencyNotes);
@@ -34,12 +64,24 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
 
     return (
       <>
-        {/* Floating Glowing Panic Button (Responsive for HP & Laptop) */}
-        <View style={[styles.floatingButtonContainer, isPhone && styles.floatingButtonContainerPhone]}>
+        {/* Floating Glowing Panic Button with Reanimated Pulse & Spring */}
+        <Animated.View
+          style={[
+            styles.floatingButtonContainer,
+            isPhone && styles.floatingButtonContainerPhone,
+            animatedBtnStyle,
+          ]}
+        >
           <TouchableOpacity
             style={[styles.panicButton, isPhone && styles.panicButtonPhone]}
+            onPressIn={() => {
+              pressScale.value = withSpring(0.94, { damping: 12, stiffness: 220 });
+            }}
+            onPressOut={() => {
+              pressScale.value = withSpring(1.0, { damping: 12, stiffness: 220 });
+            }}
             onPress={() => setIsTriggerModalOpen(true)}
-            activeOpacity={0.85}
+            activeOpacity={0.9}
           >
             <View style={[styles.panicIconContainer, isPhone && styles.panicIconContainerPhone]}>
               <Text style={[styles.panicIcon, isPhone && { fontSize: 17 }]}>🚨</Text>
@@ -51,15 +93,18 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
               </Text>
             </View>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
 
-        {/* Modal 1: Select Triage & Confirm Dispatch */}
+        {/* Modal 1: Select Triage & Confirm Dispatch (Wrapped in KeyboardAvoidingView) */}
         <Modal
           visible={isTriggerModalOpen}
           transparent={true}
           animationType="fade"
         >
-          <View style={styles.modalOverlay}>
+          <KeyboardAvoidingView
+            style={styles.modalOverlay}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          >
             <View style={[styles.modalCard, isPhone && styles.modalCardPhone]}>
               <ScrollView
                 style={{ width: '100%' }}
@@ -140,7 +185,7 @@ export const PanicButtonModal: React.FC<PanicButtonModalProps> = React.memo(
               </View>
               </ScrollView>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
 
         {/* Modal 2: Active Dispatch Tracker (Shown when alert is triggered) */}

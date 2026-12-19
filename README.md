@@ -43,6 +43,17 @@
     2. **Background Task / AppState Sync (`src/hooks/useBackgroundTaskSync.ts`):** Penanganan transisi `AppState` background/foreground untuk efisiensi baterai & sinkronisasi antrean otomatis saat kembali aktif.
     3. **UI Indikator Jaringan (`src/components/NetworkStatusBar.tsx`):** Banner status Online/Reconnecting/Offline beserta indikator antrean, tombol *Simulasi Offline*, & *Hubungkan*.
 
+### ✅ Milestone 4 (Pertemuan 12 — Branch `milestone-4`) — Advanced UI Polish, Animations & Responsiveness
+* **Sub-CPMK 10:** Perancangan antarmuka mobile yang responsif, inklusif, dan berkinerja tinggi (60 FPS).
+* **Deliverable 1 (Flexbox Responsif & Rotasi Layar via `useWindowDimensions`):**
+  - Mendukung rotasi layar *Portrait ↔ Landscape* di HP & tablet/laptop (`isSplitLayout` 2-kolom Command Center pada landscape/desktop vs vertical scroll pada portrait).
+* **Deliverable 2 (Mikro-interaksi & Animasi UI-Thread via `react-native-reanimated`):**
+  - Animasi *pulse* & *spring press* pada `PanicButtonModal.tsx`, serta transisi `FadeInDown` bertahap pada daftar fasilitas `HospitalListCard.tsx`.
+* **Deliverable 3 (`SafeAreaProvider`, `KeyboardAvoidingView`, & `SkeletonLoader`):**
+  - `SafeAreaProvider` (`App.tsx`) + `SafeAreaView` (`EmergencyHomeScreen.tsx`) agar aman dari notch/Dynamic Island & navigation bar.
+  - `KeyboardAvoidingView` pada halaman utama serta modal input (`MedicalProfileModal`, `PanicButtonModal`, `IncidentVaultModal`).
+  - `SkeletonLoader.tsx` dengan efek shimmer `react-native-reanimated` saat aplikasi melakukan hidrasi awal.
+
 ---
 
 ## 🧪 Hasil Pengujian Terautomasi (Unit Testing)
@@ -53,11 +64,12 @@ npm test
 ```
 
 Hasil:
-* `✔ Milestone 3 Offline Fallbacks & Background Sync (Dila): enqueue/dedup, POI snapshot, AppState sync (3 tests)`
-* `✔ Milestone 3 RxJS Pipeline & Realtime Telemetry (Aca): real RxJS operators & ambulance telemetry (3 tests)`
+* `✔ Milestone 4 UI Polish, Rotation & Reanimated/SafeArea Verification (4 tests)`
+* `✔ Milestone 3 Offline Fallbacks & Background Sync: enqueue/dedup, POI snapshot, AppState sync (3 tests)`
+* `✔ Milestone 3 RxJS Pipeline & Realtime Telemetry: real RxJS operators & ambulance telemetry (3 tests)`
 * `✔ Milestone 2 SecureStore, Scoped Storage & JIT Permissions (4 tests)`
 * `✔ Milestone 1 Haversine, ETA & Geofence (4 tests)`
-* **Total: 14/14 Tests PASSED (100% Success)**
+* **Total: 18/18 Tests PASSED (100% Success)**
 
 ---
 

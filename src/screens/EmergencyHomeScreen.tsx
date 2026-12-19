@@ -2,12 +2,14 @@ import React, { useMemo, useCallback, useState, useEffect, useRef } from 'react'
 import {
   View,
   StyleSheet,
-  SafeAreaView,
   StatusBar,
   Alert,
   ScrollView,
+  KeyboardAvoidingView,
+  Platform,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   useEmergencyStore,
   selectCurrentLocation,
@@ -21,6 +23,7 @@ import {
   selectVaultDocuments,
   selectConnectionStatus,
   selectLastRealtimeEvent,
+  selectIsSecureStoreLoaded,
 } from '../store/useEmergencyStore';
 import { useLocationTracking } from '../hooks/useLocationTracking';
 import { useBackgroundTaskSync } from '../hooks/useBackgroundTaskSync';
@@ -45,8 +48,10 @@ import {
 } from '../services/offlineFallbackService';
 
 export const EmergencyHomeScreen: React.FC = () => {
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
+  // Supports tablet/desktop AND rotated landscape phones (>= 600px wide)
+  const isSplitLayout = width >= 768 || (isLandscape && width >= 600);
 
   // Precision Selectors
   const currentLocation = useEmergencyStore(selectCurrentLocation);
@@ -60,6 +65,7 @@ export const EmergencyHomeScreen: React.FC = () => {
   const vaultDocuments = useEmergencyStore(selectVaultDocuments);
   const connectionStatus = useEmergencyStore(selectConnectionStatus);
   const lastRealtimeEvent = useEmergencyStore(selectLastRealtimeEvent);
+  const isSecureStoreLoaded = useEmergencyStore(selectIsSecureStoreLoaded);
 
   const setSelectedPOI = useEmergencyStore((s) => s.setSelectedPOI);
   const setFilterCategory = useEmergencyStore((s) => s.setFilterCategory);
@@ -292,57 +298,105 @@ export const EmergencyHomeScreen: React.FC = () => {
     );
   }, []);
 
+  const isListLoading = !isSecureStoreLoaded;
+  const mobileMapHeight = isLandscape ? Math.max(220, height * 0.55) : 315;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="light-content" />
 
-      {/* 1. Header with UMM Branding, Vault, & Medical ID */}
-      <HeaderBar
-        userProfile={userProfile}
-        onOpenProfile={() => setProfileModalOpen(true)}
-        onOpenVault={() => setVaultModalOpen(true)}
-        vaultCount={vaultDocuments.length}
-      />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* 1. Header with UMM Branding, Vault, & Medical ID */}
+        <HeaderBar
+          userProfile={userProfile}
+          onOpenProfile={() => setProfileModalOpen(true)}
+          onOpenVault={() => setVaultModalOpen(true)}
+          vaultCount={vaultDocuments.length}
+        />
 
-      {/* 2. Network Status Bar (Graceful Offline Fallback & Live Event Indicator) */}
-      <NetworkStatusBar
-        connectionStatus={connectionStatus}
-        pendingQueueCount={pendingQueueCount}
-        appStateLabel={appState}
-        liveEventNote={lastRealtimeEvent?.payload?.statusNote || null}
-        onReconnect={handleReconnect}
-        onToggleSimulateOffline={handleToggleSimulateOffline}
-      />
+        {/* 2. Network Status Bar (Graceful Offline Fallback & Live Event Indicator) */}
+        <NetworkStatusBar
+          connectionStatus={connectionStatus}
+          pendingQueueCount={pendingQueueCount}
+          appStateLabel={appState}
+          liveEventNote={lastRealtimeEvent?.payload?.statusNote || null}
+          onReconnect={handleReconnect}
+          onToggleSimulateOffline={handleToggleSimulateOffline}
+        />
 
-      {/* 3. Top Search Bar with Category Pills (Powered by Aca's RxJS Pipeline) */}
-      <TopSearchBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        filterCategory={filterCategory}
-        onFilterChange={handleFilterChange}
-        poisCount={pois.length}
-        hospitalsCount={pois.filter((p) => p.category === 'hospital').length}
-        ambulancesCount={pois.filter((p) => p.category !== 'hospital').length}
-      />
+        {/* 3. Top Search Bar with Category Pills (Powered by Aca's RxJS Pipeline) */}
+        <TopSearchBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          filterCategory={filterCategory}
+          onFilterChange={handleFilterChange}
+          poisCount={pois.length}
+          hospitalsCount={pois.filter((p) => p.category === 'hospital').length}
+          ambulancesCount={pois.filter((p) => p.category !== 'hospital').length}
+        />
 
-      {isDesktop ? (
-        /* Laptop / Tablet Layout: Command Center 2-Column Split */
-        <>
-          <QuickStatsStrip
-            nearestPoi={nearestPoi}
-            totalBedsAvailable={totalBedsAvailable}
-            availableAmbulances={availableAmbulances}
-            onCallHotline={handleCallHotline}
-          />
-          <StatusBanner
-            isLoading={isLoading}
-            isPermissionGranted={isPermissionGranted}
-            trackingMode={trackingMode}
-            error={error}
-            activeEmergency={!!activeAlert}
-          />
-          <View style={styles.desktopBody}>
-            <View style={styles.desktopMapCol}>
+        {isSplitLayout ? (
+          /* Laptop / Tablet / Landscape Layout: Command Center 2-Column Split */
+          <>
+            <QuickStatsStrip
+              nearestPoi={nearestPoi}
+              totalBedsAvailable={totalBedsAvailable}
+              availableAmbulances={availableAmbulances}
+              onCallHotline={handleCallHotline}
+            />
+            <StatusBanner
+              isLoading={isLoading}
+              isPermissionGranted={isPermissionGranted}
+              trackingMode={trackingMode}
+              error={error}
+              activeEmergency={!!activeAlert}
+            />
+            <View style={styles.desktopBody}>
+              <View style={styles.desktopMapCol}>
+                <EmergencyMap
+                  currentLocation={currentLocation}
+                  pois={sortedPois}
+                  selectedPoiId={selectedPoiId}
+                  onSelectPoi={handleSelectPoi}
+                  isEmergencyActive={!!activeAlert}
+                />
+              </View>
+              <View style={styles.desktopListCol}>
+                <HospitalListCard
+                  pois={sortedPois}
+                  selectedPoiId={selectedPoiId}
+                  onSelectPoi={handleSelectPoi}
+                  onEmergencyDispatch={handleDispatchPOI}
+                  onCallPhone={handleCallPhone}
+                  isLoading={isListLoading}
+                />
+              </View>
+            </View>
+          </>
+        ) : (
+          /* Mobile Portrait Layout (iOS & Android): Smooth Vertical Scroll */
+          <ScrollView
+            style={styles.mobileScroll}
+            contentContainerStyle={styles.mobileScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <QuickStatsStrip
+              nearestPoi={nearestPoi}
+              totalBedsAvailable={totalBedsAvailable}
+              availableAmbulances={availableAmbulances}
+              onCallHotline={handleCallHotline}
+            />
+            <StatusBanner
+              isLoading={isLoading}
+              isPermissionGranted={isPermissionGranted}
+              trackingMode={trackingMode}
+              error={error}
+              activeEmergency={!!activeAlert}
+            />
+            <View style={[styles.mobileMapContainer, { height: mobileMapHeight }]}>
               <EmergencyMap
                 currentLocation={currentLocation}
                 pois={sortedPois}
@@ -351,58 +405,20 @@ export const EmergencyHomeScreen: React.FC = () => {
                 isEmergencyActive={!!activeAlert}
               />
             </View>
-            <View style={styles.desktopListCol}>
+            <View style={styles.mobileListContainer}>
               <HospitalListCard
                 pois={sortedPois}
                 selectedPoiId={selectedPoiId}
                 onSelectPoi={handleSelectPoi}
                 onEmergencyDispatch={handleDispatchPOI}
                 onCallPhone={handleCallPhone}
+                nestedInScroll={true}
+                isLoading={isListLoading}
               />
             </View>
-          </View>
-        </>
-      ) : (
-        /* Mobile Phone Layout (iOS & Android): Smooth Vertical Scroll */
-        <ScrollView
-          style={styles.mobileScroll}
-          contentContainerStyle={styles.mobileScrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <QuickStatsStrip
-            nearestPoi={nearestPoi}
-            totalBedsAvailable={totalBedsAvailable}
-            availableAmbulances={availableAmbulances}
-            onCallHotline={handleCallHotline}
-          />
-          <StatusBanner
-            isLoading={isLoading}
-            isPermissionGranted={isPermissionGranted}
-            trackingMode={trackingMode}
-            error={error}
-            activeEmergency={!!activeAlert}
-          />
-          <View style={styles.mobileMapContainer}>
-            <EmergencyMap
-              currentLocation={currentLocation}
-              pois={sortedPois}
-              selectedPoiId={selectedPoiId}
-              onSelectPoi={handleSelectPoi}
-              isEmergencyActive={!!activeAlert}
-            />
-          </View>
-          <View style={styles.mobileListContainer}>
-            <HospitalListCard
-              pois={sortedPois}
-              selectedPoiId={selectedPoiId}
-              onSelectPoi={handleSelectPoi}
-              onEmergencyDispatch={handleDispatchPOI}
-              onCallPhone={handleCallPhone}
-              nestedInScroll={true}
-            />
-          </View>
-        </ScrollView>
-      )}
+          </ScrollView>
+        )}
+      </KeyboardAvoidingView>
 
       {/* 8. Floating Panic Button & Confirmation/Tracker Modal */}
       <PanicButtonModal

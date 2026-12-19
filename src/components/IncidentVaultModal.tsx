@@ -9,6 +9,8 @@ import {
   Image,
   Alert,
   Platform,
+  KeyboardAvoidingView,
+  useWindowDimensions,
 } from 'react-native';
 import { VaultDocument, saveDocumentToVault, deleteVaultDocument } from '../services/scopedStorageService';
 import { useJustInTimePermissions } from '../hooks/useJustInTimePermissions';
@@ -32,6 +34,8 @@ export const IncidentVaultModal: React.FC<IncidentVaultModalProps> = React.memo(
     onAddDocument,
     onRemoveDocument,
   }) => {
+    const { width } = useWindowDimensions();
+    const isPhone = width < 480;
     const [isProcessing, setIsProcessing] = useState(false);
     const { requestCameraJIT, requestMediaLibraryJIT } = useJustInTimePermissions();
 
@@ -211,8 +215,11 @@ export const IncidentVaultModal: React.FC<IncidentVaultModalProps> = React.memo(
 
     return (
       <Modal visible={visible} transparent={true} animationType="slide">
-        <View style={styles.overlay}>
-          <View style={styles.modalContent}>
+        <KeyboardAvoidingView
+          style={styles.overlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={[styles.modalContent, isPhone && { padding: 14, borderRadius: 18 }]}>
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.headerTitleRow}>
@@ -295,7 +302,7 @@ export const IncidentVaultModal: React.FC<IncidentVaultModalProps> = React.memo(
               <Text style={styles.closeModalBtnText}>Tutup Vault Dokumen</Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     );
   }
