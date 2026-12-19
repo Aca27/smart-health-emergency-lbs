@@ -1,16 +1,18 @@
 {
   "expo": {
-    "name": "Smart Health LBS",
+    "name": "MedRescue LBS UMM",
     "slug": "smart-health-emergency-lbs",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#7F1D1D"
     },
     "ios": {
+      "bundleIdentifier": "com.umm.medrescuelbs",
       "supportsTablet": true,
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "Aplikasi membutuhkan izin lokasi untuk mendeteksi posisi korban darurat dan memetakan ambulans serta rumah sakit terdekat.",
@@ -20,7 +22,10 @@
       }
     },
     "android": {
+      "package": "com.umm.medrescuelbs",
+      "versionCode": 1,
       "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#7F1D1D"
       },
       "permissions": [
@@ -29,7 +34,8 @@
         "FOREGROUND_SERVICE",
         "CAMERA",
         "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES"
       ]
     },
     "web": {

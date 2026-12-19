@@ -65,6 +65,18 @@
 * **16-Millisecond Mandate (60 FPS Profiling):**
   - Seluruh komponen dibungkus `React.memo`, kalkulasi berat & filter kategori di-cache dengan `useMemo`, callback distabilkan dengan `useCallback`, plus modul `src/utils/profilerAudit.ts`.
 
+### ✅ Milestone 6 (Pertemuan 14 — Branch `milestone-6`) — Automated Testing & Standalone EAS Build Generation
+* **Sub-CPMK 12:** Pengujian perangkat lunak terautomasi & generasi paket instalasi aplikasi seluler (APK / Expo EAS Build).
+* **Deliverable 1 (Unit Testing Utilitas Spasial & Store Zustand — `src/__tests__/storeAndHaversine.test.ts`):**
+  - Pengujian langsung fungsi TypeScript `calculateHaversineDistance`, `estimateETA`, `sortPOIsByDistance`, dan `isWithinGeofence`.
+  - Pengujian state & action Zustand `useEmergencyStore` (`triggerPanicButton`, `cancelEmergencyAlert`, `updatePOIRealtime`, `setFilterCategory`, `setConnectionStatus`, `addVaultDocument`).
+* **Deliverable 2 (Integration Testing Komponen Antarmuka — `src/__tests__/componentsIntegration.test.tsx`):**
+  - Pengujian alur interaksi `@testing-library/react-native` pada `HeaderBar`, `TopSearchBar`, `NetworkStatusBar`, `HospitalListCard` (skeleton & ready state), dan `PanicButtonModal` (pemilihan Triage P2 & siaran sinyal darurat).
+* **Deliverable 3 (Konfigurasi Standalone Android APK / Expo EAS Build):**
+  - Penambahan `eas.json` (profile `development`, `preview` APK internal, dan `production` APK).
+  - Penetapan package identifier resmi di `app.json` (`com.umm.medrescuelbs`) dan script `npm run build:preview`.
+  - Langkah build `.apk`: jalankan `npx eas-cli login` lalu `npm run build:preview` (atau `npx eas-cli build --platform android --profile preview`).
+
 ---
 
 ## 🧪 Hasil Pengujian Terautomasi (Unit Testing)
@@ -72,16 +84,18 @@ Dijalankan menggunakan Node.js Test Runner:
 
 ```bash
 npm test
+npm run test:jest
 ```
 
 Hasil:
+* `✔ Milestone 6 Jest Unit & UI Integration Tests (src/__tests__): 15/15 PASSED`
 * `✔ Milestone 5 Architect Audit Check 1-3 & 16ms Profiling Benchmark (4 tests)`
 * `✔ Milestone 4 UI Polish, Rotation & Reanimated/SafeArea Verification (4 tests)`
 * `✔ Milestone 3 Offline Fallbacks & Background Sync: enqueue/dedup, POI snapshot, AppState sync (3 tests)`
 * `✔ Milestone 3 RxJS Pipeline & Realtime Telemetry: real RxJS operators & ambulance telemetry (3 tests)`
 * `✔ Milestone 2 SecureStore, Scoped Storage & JIT Permissions (4 tests)`
 * `✔ Milestone 1 Haversine, ETA & Geofence (4 tests)`
-* **Total: 22/22 Tests PASSED (100% Success)**
+* **Total: 37/37 Tests PASSED (22 Node Tests + 15 Jest Unit/Integration Tests — 100% Success)**
 
 ---
 
