@@ -73,3 +73,38 @@ test('Milestone 5 16-Millisecond Mandate: Memoization & <16ms spatial compute be
   assert.ok(sum > 0);
   assert.ok(elapsedMs < 16.0, `Expected <16ms, got ${elapsedMs.toFixed(2)}ms`);
 });
+
+test('Milestone 7 Security Hygiene: zero hardcoded API keys, private keys, or secrets in repo', () => {
+  const secretPatterns = [
+    /AIza[0-9A-Za-z\-_]{20,}/,
+    /ghp_[0-9A-Za-z]{20,}/,
+    /sk-[0-9A-Za-z]{20,}/,
+    /Bearer\s+[A-Za-z0-9\-\._~\+\/]+=*/,
+    /-----BEGIN (RSA |EC )?PRIVATE KEY-----/,
+  ];
+
+  const filesToScan = [
+    'App.tsx',
+    'app.json',
+    'eas.json',
+    'src/services/secureStorageService.ts',
+    'src/services/realtimeStreamService.ts',
+    'src/services/offlineFallbackService.ts',
+    'src/screens/EmergencyHomeScreen.tsx',
+  ];
+
+  for (const relPath of filesToScan) {
+    const content = readProjectFile(relPath);
+    for (const pattern of secretPatterns) {
+      assert.equal(
+        pattern.test(content),
+        false,
+        `Potential hardcoded secret matched ${pattern} in ${relPath}`
+      );
+    }
+  }
+
+  const gitignore = readProjectFile('.gitignore');
+  assert.match(gitignore, /\.env\.local/);
+  assert.match(gitignore, /\*\.jks/);
+});
