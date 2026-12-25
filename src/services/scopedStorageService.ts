@@ -39,11 +39,18 @@ let webVaultDocuments: VaultDocument[] = [
 ];
 
 /**
+ * Returns Expo FileSystem legacy API compatible with SDK 58+ runtime
+ */
+function getLegacyFileSystem() {
+  return require('expo-file-system/legacy');
+}
+
+/**
  * Gets path to the isolated Scoped Storage directory inside FileSystem.documentDirectory
  */
 export async function getVaultDirectoryPath(): Promise<string> {
   if (Platform.OS === 'web') return 'web_sandbox/medical_vault/';
-  const FileSystem = require('expo-file-system');
+  const FileSystem = getLegacyFileSystem();
   return `${FileSystem.documentDirectory}${VAULT_SUBDIR}`;
 }
 
@@ -52,7 +59,7 @@ export async function getVaultDirectoryPath(): Promise<string> {
  */
 export async function ensureVaultDirectoryExists(): Promise<void> {
   if (Platform.OS === 'web') return;
-  const FileSystem = require('expo-file-system');
+  const FileSystem = getLegacyFileSystem();
   const dir = await getVaultDirectoryPath();
   const dirInfo = await FileSystem.getInfoAsync(dir);
   if (!dirInfo.exists) {
@@ -89,7 +96,7 @@ export async function saveDocumentToVault(
   }
 
   try {
-    const FileSystem = require('expo-file-system');
+    const FileSystem = getLegacyFileSystem();
     await ensureVaultDirectoryExists();
     const targetDir = await getVaultDirectoryPath();
     const destinationUri = `${targetDir}${cleanFilename}`;
@@ -136,7 +143,7 @@ export async function listVaultDocuments(): Promise<VaultDocument[]> {
   }
 
   try {
-    const FileSystem = require('expo-file-system');
+    const FileSystem = getLegacyFileSystem();
     await ensureVaultDirectoryExists();
     const targetDir = await getVaultDirectoryPath();
     const indexUri = `${targetDir}${VAULT_METADATA_FILE}`;
@@ -163,7 +170,7 @@ export async function deleteVaultDocument(docId: string): Promise<boolean> {
   }
 
   try {
-    const FileSystem = require('expo-file-system');
+    const FileSystem = getLegacyFileSystem();
     const existing = await listVaultDocuments();
     const docToDelete = existing.find((d) => d.id === docId);
 

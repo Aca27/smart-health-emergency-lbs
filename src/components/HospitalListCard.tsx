@@ -1,6 +1,5 @@
 import React, { useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, useWindowDimensions } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { PointOfInterest } from '../types/location';
 import { SkeletonLoader } from './SkeletonLoader';
 
@@ -39,7 +38,7 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
         const bedPercent = item.totalBeds ? Math.round(((item.availableBeds || 0) / item.totalBeds) * 100) : null;
 
         return (
-          <Animated.View entering={FadeInDown.delay(Math.min(index * 45, 220)).duration(280)}>
+          <View>
             <TouchableOpacity
               style={[styles.card, isSelected && styles.selectedCard]}
               onPress={() => onSelectPoi(isSelected ? null : item.id)}
@@ -147,7 +146,7 @@ export const HospitalListCard: React.FC<HospitalListCardProps> = React.memo(
               </View>
             </View>
           </TouchableOpacity>
-          </Animated.View>
+          </View>
         );
       },
       [selectedPoiId, onSelectPoi, onCallPhone, onEmergencyDispatch]

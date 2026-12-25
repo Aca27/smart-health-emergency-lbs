@@ -9,8 +9,30 @@ import {
   Platform,
   useWindowDimensions,
 } from 'react-native';
-import MapView, { Marker, Callout, Circle, UrlTile } from 'react-native-maps';
 import { Coordinates, PointOfInterest } from '../types/location';
+
+function loadMapsModule(): {
+  MapView: any;
+  Marker: any;
+  Callout: any;
+  Circle: any;
+  UrlTile: any;
+} | null {
+  try {
+    const maps = require('react-native-maps');
+    if (!maps || !maps.default) return null;
+    return {
+      MapView: maps.default,
+      Marker: maps.Marker,
+      Callout: maps.Callout,
+      Circle: maps.Circle,
+      UrlTile: maps.UrlTile,
+    };
+  } catch (err) {
+    console.warn('[EmergencyMap] react-native-maps unavailable:', err);
+    return null;
+  }
+}
 
 interface EmergencyMapProps {
   currentLocation: Coordinates | null;
@@ -107,83 +129,106 @@ export const EmergencyMap: React.FC<EmergencyMapProps> = React.memo(
         </View>
 
         {viewMode === 'map' ? (
-          <View style={styles.nativeMapContainer}>
-            <MapView
-              style={styles.map}
-              mapType={Platform.OS === 'android' ? 'none' : 'standard'}
-              initialRegion={{
-                latitude: safeCoords.latitude,
-                longitude: safeCoords.longitude,
-                latitudeDelta: 0.045,
-                longitudeDelta: 0.045,
-              }}
-              showsUserLocation={false}
-              showsMyLocationButton={false}
-            >
-              {/* OpenStreetMap free street tiles for Android & fallback */}
-              <UrlTile
-                urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-                maximumZ={19}
-                flipY={false}
-              />
-
-              {/* Geofence Buffer Circle */}
-              <Circle
-                center={{
-                  latitude: safeCoords.latitude,
-                  longitude: safeCoords.longitude,
-                }}
-                radius={isEmergencyActive ? 3000 : 1500}
-                strokeColor={isEmergencyActive ? 'rgba(220, 38, 38, 0.85)' : 'rgba(59, 130, 246, 0.7)'}
-                fillColor={isEmergencyActive ? 'rgba(220, 38, 38, 0.16)' : 'rgba(59, 130, 246, 0.12)'}
-              />
-
-              {/* User Marker */}
-              <Marker
-                coordinate={{
-                  latitude: safeCoords.latitude,
-                  longitude: safeCoords.longitude,
-                }}
-                title="Posisi Anda Saat Ini"
-                description="Titik LBS Terkini"
-                pinColor="#2563EB"
-              />
-
-              {/* POI Markers */}
-              {pois.map((poi) => (
-                <Marker
-                  key={poi.id}
-                  coordinate={{
-                    latitude: poi.coords.latitude,
-                    longitude: poi.coords.longitude,
+          (() => {
+            const mapsMod = loadMapsModule();
+            if (!mapsMod) {
+              return (
+                <View style={styles.mapUnavailableBox}>
+                  <Text style={styles.mapUnavailableTitle}>🗺️ Peta Native Tidak Tersedia</Text>
+                  <Text style={styles.mapUnavailableSub}>
+                    Perangkat tidak mendukung modul Google Maps/MapKit tanpa API Key. Gunakan Radar HUD untuk pemantauan LBS real-time.
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.mapFallbackInlineBtn}
+                    onPress={() => setViewMode('radar')}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.mapFallbackChipText}>📡 Buka Radar HUD</Text>
+                  </TouchableOpacity>
+                </View>
+              );
+            }
+            const { MapView, Marker, Callout, Circle, UrlTile } = mapsMod;
+            return (
+              <View style={styles.nativeMapContainer}>
+                <MapView
+                  style={styles.map}
+                  mapType={Platform.OS === 'android' ? 'none' : 'standard'}
+                  initialRegion={{
+                    latitude: safeCoords.latitude,
+                    longitude: safeCoords.longitude,
+                    latitudeDelta: 0.045,
+                    longitudeDelta: 0.045,
                   }}
-                  pinColor={poi.category === 'hospital' ? '#DC2626' : '#F59E0B'}
-                  onPress={() => onSelectPoi(poi.id)}
+                  showsUserLocation={false}
+                  showsMyLocationButton={false}
                 >
-                  <Callout>
-                    <View style={styles.calloutContainer}>
-                      <Text style={styles.calloutTitle}>{poi.name}</Text>
-                      <Text style={styles.calloutSubtitle}>
-                        Jarak: {poi.distanceKm ?? '-'} km • ETA: {poi.etaMinutes ?? '-'} mnt
-                      </Text>
-                      {poi.phone && <Text style={styles.calloutPhone}>📞 {poi.phone}</Text>}
-                      {poi.availableBeds !== undefined && (
-                        <Text style={styles.calloutBeds}>Tersedia {poi.availableBeds} Bed IGD</Text>
-                      )}
-                    </View>
-                  </Callout>
-                </Marker>
-              ))}
-            </MapView>
+                  {/* OpenStreetMap free street tiles for Android & fallback */}
+                  <UrlTile
+                    urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    maximumZ={19}
+                    flipY={false}
+                  />
 
-            <TouchableOpacity
-              style={styles.mapFallbackChip}
-              onPress={() => setViewMode('radar')}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.mapFallbackChipText}>📡 Kembali ke Radar HUD</Text>
-            </TouchableOpacity>
-          </View>
+                  {/* Geofence Buffer Circle */}
+                  <Circle
+                    center={{
+                      latitude: safeCoords.latitude,
+                      longitude: safeCoords.longitude,
+                    }}
+                    radius={isEmergencyActive ? 3000 : 1500}
+                    strokeColor={isEmergencyActive ? 'rgba(220, 38, 38, 0.85)' : 'rgba(59, 130, 246, 0.7)'}
+                    fillColor={isEmergencyActive ? 'rgba(220, 38, 38, 0.16)' : 'rgba(59, 130, 246, 0.12)'}
+                  />
+
+                  {/* User Marker */}
+                  <Marker
+                    coordinate={{
+                      latitude: safeCoords.latitude,
+                      longitude: safeCoords.longitude,
+                    }}
+                    title="Posisi Anda Saat Ini"
+                    description="Titik LBS Terkini"
+                    pinColor="#2563EB"
+                  />
+
+                  {/* POI Markers */}
+                  {pois.map((poi) => (
+                    <Marker
+                      key={poi.id}
+                      coordinate={{
+                        latitude: poi.coords.latitude,
+                        longitude: poi.coords.longitude,
+                      }}
+                      pinColor={poi.category === 'hospital' ? '#DC2626' : '#F59E0B'}
+                      onPress={() => onSelectPoi(poi.id)}
+                    >
+                      <Callout>
+                        <View style={styles.calloutContainer}>
+                          <Text style={styles.calloutTitle}>{poi.name}</Text>
+                          <Text style={styles.calloutSubtitle}>
+                            Jarak: {poi.distanceKm ?? '-'} km • ETA: {poi.etaMinutes ?? '-'} mnt
+                          </Text>
+                          {poi.phone && <Text style={styles.calloutPhone}>📞 {poi.phone}</Text>}
+                          {poi.availableBeds !== undefined && (
+                            <Text style={styles.calloutBeds}>Tersedia {poi.availableBeds} Bed IGD</Text>
+                          )}
+                        </View>
+                      </Callout>
+                    </Marker>
+                  ))}
+                </MapView>
+
+                <TouchableOpacity
+                  style={styles.mapFallbackChip}
+                  onPress={() => setViewMode('radar')}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.mapFallbackChipText}>📡 Kembali ke Radar HUD</Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()
         ) : (
           /* Tactical Cockpit Radar HUD Screen (100% Reliable on iOS & Android) */
           <View style={styles.tacticalHudWrapper}>
@@ -531,5 +576,33 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#D97706',
     fontWeight: '600',
+  },
+  mapUnavailableBox: {
+    flex: 1,
+    backgroundColor: '#1E293B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    gap: 10,
+  },
+  mapUnavailableTitle: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  mapUnavailableSub: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  mapFallbackInlineBtn: {
+    backgroundColor: '#7F1D1D',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
   },
 });
