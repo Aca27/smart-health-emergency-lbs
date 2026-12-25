@@ -19,6 +19,14 @@ function loadMapsModule(): {
   UrlTile: any;
 } | null {
   try {
+    if (Platform.OS === 'android') {
+      const Constants = require('expo-constants').default;
+      const isExpoGo = Constants?.appOwnership === 'expo';
+      const hasGoogleMapsKey = Boolean(Constants?.expoConfig?.android?.config?.googleMaps?.apiKey);
+      if (!isExpoGo && !hasGoogleMapsKey) {
+        return null;
+      }
+    }
     const maps = require('react-native-maps');
     if (!maps || !maps.default) return null;
     return {

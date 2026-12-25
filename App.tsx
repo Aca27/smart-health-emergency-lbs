@@ -1,7 +1,17 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { EmergencyHomeScreen } from './src/screens/EmergencyHomeScreen';
+
+function hideSplashSafe() {
+  try {
+    const SplashScreen = require('expo-splash-screen');
+    if (SplashScreen?.hideAsync) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  } catch {
+    // Ignore when splash module is unavailable
+  }
+}
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -49,11 +59,49 @@ class RootErrorBoundary extends React.Component<
   }
 }
 
+function SafeAppRoot() {
+  const [retryKey, setRetryKey] = useState(0);
+
+  useEffect(() => {
+    hideSplashSafe();
+  }, []);
+
+  const { HomeScreenComponent, loadError } = React.useMemo(() => {
+    try {
+      const mod = require('./src/screens/EmergencyHomeScreen');
+      return {
+        HomeScreenComponent: mod.EmergencyHomeScreen as React.ComponentType,
+        loadError: null as string | null,
+      };
+    } catch (err: any) {
+      return {
+        HomeScreenComponent: null,
+        loadError: (err?.message || 'Gagal memuat modul utama aplikasi.') as string,
+      };
+    }
+  }, [retryKey]);
+
+  if (loadError || !HomeScreenComponent) {
+    return (
+      <View style={styles.errorContainer}>
+        <Text style={styles.errorIcon}>🚑⚠️</Text>
+        <Text style={styles.errorTitle}>MedRescue LBS — Gagal Memuat Modul</Text>
+        <Text style={styles.errorDetail}>{loadError || 'Komponen utama tidak ditemukan.'}</Text>
+        <TouchableOpacity style={styles.retryButton} onPress={() => setRetryKey((k) => k + 1)}>
+          <Text style={styles.retryButtonText}>🔄 Coba Lagi</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return <HomeScreenComponent />;
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
       <RootErrorBoundary>
-        <EmergencyHomeScreen />
+        <SafeAppRoot />
       </RootErrorBoundary>
     </SafeAreaProvider>
   );

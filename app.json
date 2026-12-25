@@ -2,7 +2,7 @@
   "expo": {
     "name": "MedRescue LBS UMM",
     "slug": "smart-health-emergency-lbs",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -23,7 +23,7 @@
     },
     "android": {
       "package": "com.umm.medrescuelbs",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#7F1D1D"
@@ -64,7 +64,16 @@
         }
       ],
       "expo-secure-store",
-      "react-native-maps"
+      "react-native-maps",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
