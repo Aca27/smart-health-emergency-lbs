@@ -33,7 +33,7 @@
 ```
 
 ### Teknologi Utama
-* **Framework & Bahasa:** Expo SDK 58 (`~58.0.23`), React Native `0.88.1`, React `19.3.0`, TypeScript `~5.3.3`
+* **Framework & Bahasa:** Expo SDK 58 (`~58.1.5`), React Native `0.88.2`, React `19.3.0`, TypeScript `~5.3.3`
 * **State & Reaktivitas:** Zustand `^4.5.2` (UDF + Precision Selectors), RxJS `^7.8.2`
 * **Keamanan & Penyimpanan:** `expo-secure-store` (Android Keystore / iOS Keychain), `expo-file-system` (Scoped Storage Sandbox)
 * **Pemetaan & Animasi:** `expo-location`, `react-native-maps`, `react-native-reanimated` (`4.7.1`), `react-native-safe-area-context`
@@ -67,7 +67,7 @@ Setiap milestone dikembangkan di branch terpisah dan terintegrasi penuh pada bra
 ```bash
 git clone https://github.com/Aca27/smart-health-emergency-lbs.git
 cd smart-health-emergency-lbs
-npm install --legacy-peer-deps
+npm install
 ```
 
 ### 3. Menjalankan Aplikasi (Expo Go / Web)
@@ -90,8 +90,8 @@ npm run test:all
 ```
 
 ### 5. Build & Download Paket Instalasi Android (.apk) via Expo EAS
-* **Link Download Langsung `.apk` (EAS Build ID `f2674367-e22c-4565-8537-1ae8f1e7b172`):**  
-  👉 https://expo.dev/artifacts/eas/EgxYcmw8q8HNk5uCx8W9imKMCmpQb8VHESPMSTtCG_g.apk
+* **Link Download Langsung `.apk` v2 (EAS Build ID `3562200e-e92c-425e-ab6e-1b1e6b7b9ec9`):**  
+  👉 https://expo.dev/artifacts/eas/SUkZtKWPUlZe7Y2Hff1cNG_ik2JiyJ2fyZGPIq7htcY.apk
 * Atau jalankan ulang build dari terminal:
 ```bash
 npx eas-cli login
