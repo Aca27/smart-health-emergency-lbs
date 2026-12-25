@@ -89,7 +89,10 @@ npx tsc --noEmit
 npm run test:all
 ```
 
-### 5. Build Paket Instalasi Android (.apk) via Expo EAS
+### 5. Build & Download Paket Instalasi Android (.apk) via Expo EAS
+* **Link Download Langsung `.apk` (EAS Build ID `f2674367-e22c-4565-8537-1ae8f1e7b172`):**  
+  👉 https://expo.dev/artifacts/eas/EgxYcmw8q8HNk5uCx8W9imKMCmpQb8VHESPMSTtCG_g.apk
+* Atau jalankan ulang build dari terminal:
 ```bash
 npx eas-cli login
 npm run build:preview
